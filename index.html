@@ -1,0 +1,3482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORIÓN 360° | Plataforma de Inteligencia y Consulta Centralizada — UAF</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #0B0E14;
+      --bg-surface: #121722;
+      --bg-card: rgba(20, 27, 41, 0.72);
+      --bg-card-hover: rgba(28, 38, 58, 0.88);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(212, 175, 55, 0.35);
+      --border-cyan: rgba(56, 189, 248, 0.35);
+
+      --gold: #D4AF37;
+      --amber: #F59E0B;
+      --cyan: #38BDF8;
+      --emerald: #10B981;
+      --orange: #F97316;
+      --crimson: #EF4444;
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fondo ambiental sutil */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(212, 175, 55, 0.07), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.07), transparent 45%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================================================
+       BARRA SUPERIOR DE NAVEGACIÓN
+       ========================================================================== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: rgba(11, 14, 20, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(56, 189, 248, 0.12));
+      border: 1px solid var(--border-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+    }
+
+    .brand-title span {
+      color: var(--gold);
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slide-counter {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-nav {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .btn-nav:hover:not(:disabled) {
+      background: rgba(212, 175, 55, 0.14);
+      border-color: var(--border-gold);
+      color: var(--gold);
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .progress-bar-track {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      z-index: 101;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, var(--gold), var(--cyan));
+      transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL DE DIAPOSITIVAS
+       ========================================================================== */
+    .deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding-top: 67px;
+      padding-bottom: 58px;
+      z-index: 1;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 67px 0 58px 0;
+      padding: 24px 36px;
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(18px) scale(0.99);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1200px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Encabezados de diapositiva */
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 18px;
+      height: 2px;
+      background: var(--gold);
+      display: inline-block;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .lead {
+      font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+      color: var(--text-secondary);
+      max-width: 780px;
+      line-height: 1.55;
+    }
+
+    /* Tarjetas Glassmorphism */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+      transition: var(--transition);
+    }
+
+    .card-gold {
+      border-color: var(--border-gold);
+    }
+
+    .card-cyan {
+      border-color: var(--border-cyan);
+    }
+
+    /* Botón primario */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), var(--amber));
+      color: #0B0E14;
+      border: none;
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition);
+      box-shadow: 0 6px 22px rgba(212, 175, 55, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(212, 175, 55, 0.42);
+    }
+
+    .btn-secondary {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid var(--border-cyan);
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(56, 189, 248, 0.22);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       SLIDE 1: PORTADA EJECUTIVA
+       ========================================================================== */
+    #constellation-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.55;
+      z-index: 0;
+    }
+
+    .hero-wrap {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .hero-title-accent {
+      background: linear-gradient(135deg, #FFF7D6 0%, var(--gold) 50%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .kpi-card {
+      text-align: center;
+      padding: 20px 14px;
+      border-top: 2px solid var(--gold);
+    }
+
+    .kpi-value {
+      font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value span {
+      color: var(--gold);
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* ==========================================================================
+       SLIDE 2: EL DESAFÍO VS ORIÓN
+       ========================================================================== */
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .mode-btn.active {
+      background: var(--gold);
+      color: #0B0E14;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .compare-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: var(--transition);
+    }
+
+    .compare-col.dimmed {
+      opacity: 0.35;
+      transform: scale(0.98);
+    }
+
+    .compare-col.highlighted {
+      border-color: var(--gold);
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.14);
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .badge-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .badge-red { background: rgba(239, 68, 68, 0.15); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-green { background: rgba(16, 185, 129, 0.15); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-cyan { background: rgba(56, 189, 248, 0.15); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-gold { background: rgba(212, 175, 55, 0.15); color: #FDE68A; border: 1px solid rgba(212, 175, 55, 0.35); }
+
+    .compare-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .compare-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .compare-item strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+
+    .compare-item p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       SLIDE 3: ARQUITECTURA Y FLUJO EN VIVO
+       ========================================================================== */
+    .sim-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      color: var(--cyan);
+    }
+
+    .flow-diagram {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      position: relative;
+    }
+
+    .stage-box {
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .stage-box::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--text-muted);
+      transition: var(--transition);
+    }
+
+    .stage-box:hover {
+      border-color: var(--border-cyan);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .stage-box.selected {
+      border-color: var(--gold);
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.2);
+    }
+
+    .stage-box.selected::after {
+      background: var(--gold);
+    }
+
+    .stage-box.running {
+      border-color: var(--cyan);
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.35);
+    }
+
+    .stage-box.running::after {
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+    }
+
+    .stage-box.done::after {
+      background: var(--emerald);
+    }
+
+    .stage-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stage-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .stage-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .mini-chip {
+      font-size: 0.71rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .cmf-parallel-track {
+      margin-top: 4px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px dashed var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .cmf-bar-wrap {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .cmf-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.15s linear;
+    }
+
+    .stage-detail-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-left: 3px solid var(--gold);
+    }
+
+    /* ==========================================================================
+       SLIDE 4: ECOSISTEMA DE FUENTES
+       ========================================================================== */
+    .sources-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .source-card {
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .source-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-cyan);
+    }
+
+    .source-card.active {
+      background: rgba(212, 175, 55, 0.1);
+      border-color: var(--gold);
+    }
+
+    .source-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .source-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .inspector-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 360px;
+      border-top: 3px solid var(--gold);
+    }
+
+    .inspector-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inspector-section h4 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .inspector-section p, .inspector-section li {
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .inspector-section ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* ==========================================================================
+       SLIDE 5: MOTOR DE RIESGO Y SCORING CALIBRADO
+       ========================================================================== */
+    .risk-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .toggle-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .risk-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: var(--transition);
+      user-select: none;
+    }
+
+    .risk-toggle:hover {
+      border-color: var(--border-cyan);
+    }
+
+    .risk-toggle.checked {
+      background: rgba(212, 175, 55, 0.12);
+      border-color: var(--gold);
+    }
+
+    .risk-toggle input {
+      display: none;
+    }
+
+    .toggle-pill {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      position: relative;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .toggle-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: var(--transition);
+    }
+
+    .risk-toggle.checked .toggle-pill {
+      background: var(--gold);
+    }
+
+    .risk-toggle.checked .toggle-pill::after {
+      transform: translateX(16px);
+      background: #0B0E14;
+    }
+
+    .gauge-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 220px;
+      height: 130px;
+    }
+
+    .gauge-score-text {
+      position: absolute;
+      bottom: 6px;
+      left: 0;
+      right: 0;
+      text-align: center;
+    }
+
+    .gauge-number {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .gauge-level {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .factors-box {
+      width: 100%;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      border: 1px solid var(--border-subtle);
+      min-height: 92px;
+    }
+
+    .factors-box h4 {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .factor-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       SLIDE 6: PUENTE SEGURO RED ABIERTA -> RED SEGURA
+       ========================================================================== */
+    .bridge-stage {
+      display: grid;
+      grid-template-columns: 1fr 140px 1fr;
+      gap: 12px;
+      align-items: center;
+      position: relative;
+    }
+
+    .zone-box {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zone-open { border-top: 3px solid var(--cyan); }
+    .zone-secure { border-top: 3px solid var(--emerald); }
+
+    .frontier-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .frontier-line {
+      width: 2px;
+      height: 140px;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--gold) 0px,
+        var(--gold) 8px,
+        transparent 8px,
+        transparent 14px
+      );
+      position: relative;
+    }
+
+    .packet-track {
+      position: absolute;
+      top: 50%;
+      left: -40px;
+      right: -40px;
+      height: 4px;
+      background: rgba(212, 175, 55, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .packet-pulse {
+      width: 44px;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--emerald));
+      border-radius: 999px;
+      animation: travelPacket 2.2s linear infinite;
+    }
+
+    @keyframes travelPacket {
+      0% { transform: translateX(-50px); }
+      100% { transform: translateX(230px); }
+    }
+
+    .guarantees-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .guarantee-card {
+      cursor: pointer;
+    }
+
+    .guarantee-card:hover, .guarantee-card.active {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    /* ==========================================================================
+       SLIDE 7: GOBERNANZA, AUDITORÍA Y ROLES
+       ========================================================================== */
+    .gov-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+
+    .role-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .role-tab {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+    }
+
+    .role-tab:hover {
+      border-color: var(--border-gold);
+      color: var(--text-primary);
+    }
+
+    .role-tab.active {
+      background: linear-gradient(135deg, var(--gold), var(--amber));
+      color: #0B0E14;
+      border-color: transparent;
+    }
+
+    .scheduler-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sched-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.84rem;
+    }
+
+    .sched-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .audit-stream-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: #93C5FD;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       SLIDE 8: ÁRBOL INTERACTIVO DE ORQUESTACIÓN 360° (.ot-*)
+       ========================================================================== */
+    .ot-inner {
+      width: 100%;
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ot-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ot-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+    }
+
+    .ot-ctrl-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ot-btn-sm {
+      padding: 8px 14px !important;
+      font-size: 0.82rem !important;
+    }
+
+    .ot-btn-step {
+      background: linear-gradient(135deg, #38BDF8, #7DD3FC);
+      color: #0B0E14;
+      border: none;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: var(--transition);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    }
+
+    .ot-btn-step:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.44);
+    }
+
+    .ot-btn-step:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ot-btn-emerald {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6EE7B7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+
+    .ot-btn-emerald:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: var(--emerald);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .ot-btn-emerald.ot-ready {
+      background: linear-gradient(135deg, #059669, #10B981);
+      color: #0B0E14;
+      border-color: #34D399;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+    }
+
+    .ot-btn-emerald:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ot-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+    }
+
+    .ot-metric-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 14, 20, 0.75);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .ot-metric-pill strong {
+      color: var(--cyan);
+    }
+
+    .ot-metric-pill.ot-pill-gold {
+      border-color: var(--border-gold);
+      color: #FDE68A;
+    }
+
+    .ot-workspace {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .ot-svg-card {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 470px;
+    }
+
+    .ot-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .ot-edge {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.18);
+      stroke-width: 1.6;
+      transition: stroke 0.25s ease, stroke-width 0.25s ease;
+    }
+
+    .ot-edge-active {
+      stroke: var(--cyan);
+      stroke-width: 2.3;
+    }
+
+    .ot-edge-done {
+      stroke: rgba(16, 185, 129, 0.62);
+      stroke-width: 1.9;
+    }
+
+    .ot-edge-rs {
+      fill: none;
+      stroke: rgba(212, 175, 55, 0.35);
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+    }
+
+    .ot-edge-rs.ot-edge-active {
+      stroke: var(--emerald);
+      stroke-width: 2.6;
+    }
+
+    .ot-node {
+      cursor: pointer;
+    }
+
+    .ot-node-rect {
+      fill: rgba(18, 23, 34, 0.94);
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 1.2;
+      rx: 8;
+      ry: 8;
+      transition: stroke 0.2s ease, fill 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .ot-node:hover .ot-node-rect {
+      stroke: var(--cyan);
+      fill: rgba(28, 38, 58, 0.96);
+    }
+
+    .ot-node.ot-running .ot-node-rect {
+      stroke: var(--cyan);
+      stroke-width: 2;
+      fill: rgba(20, 34, 54, 0.98);
+    }
+
+    .ot-node.ot-done .ot-node-rect {
+      stroke: rgba(16, 185, 129, 0.65);
+      stroke-width: 1.5;
+      fill: rgba(14, 30, 34, 0.94);
+    }
+
+    .ot-node.ot-selected .ot-node-rect {
+      stroke: var(--gold) !important;
+      stroke-width: 2.3 !important;
+      filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.45));
+    }
+
+    .ot-node-title {
+      fill: #F8FAFC;
+      font-size: 10.2px;
+      font-weight: 700;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .ot-node-sub {
+      fill: #94A3B8;
+      font-size: 8.2px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .ot-node-time {
+      fill: #D4AF37;
+      font-size: 8.6px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-anchor: end;
+    }
+
+    /* Panel Inspector Derecho */
+    .ot-inspector {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-top: 3px solid var(--gold);
+    }
+
+    .ot-insp-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ot-insp-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .ot-insp-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .ot-insp-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .ot-insp-desc {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    .ot-insp-sec h4 {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .ot-insp-sec ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.8rem;
+      color: #CBD5E1;
+      line-height: 1.4;
+    }
+
+    .ot-insp-alert {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(212, 175, 55, 0.09);
+      border: 1px solid var(--border-gold);
+      font-size: 0.78rem;
+      color: #FDE68A;
+      line-height: 1.4;
+    }
+
+    .ot-log-box {
+      background: rgba(6, 9, 15, 0.82);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: #93C5FD;
+      height: 118px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ot-log-head {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    .ot-log-line {
+      line-height: 1.35;
+    }
+
+    .ot-log-ts {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Gantt Compacto */
+    .ot-gantt {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ot-gantt-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .ot-gantt-rows {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .ot-gantt-item {
+      background: rgba(11, 14, 20, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ot-gantt-lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ot-gantt-sub {
+      font-size: 0.66rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ot-gantt-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .ot-gantt-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       BARRA INFERIOR DE CAPÍTULOS
+       ========================================================================== */
+    .bottombar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: rgba(11, 14, 20, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      z-index: 100;
+      overflow-x: auto;
+    }
+
+    .chapter-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition);
+    }
+
+    .chapter-pill:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .chapter-pill.active {
+      color: var(--gold);
+      background: rgba(212, 175, 55, 0.12);
+      border-color: var(--border-gold);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE
+       ========================================================================== */
+    @media (max-width: 1120px) {
+      .ot-workspace { grid-template-columns: 1fr; }
+      .ot-gantt-rows { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (max-width: 960px) {
+      .slide { padding: 18px 18px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .compare-grid, .sources-layout, .risk-layout, .gov-layout { grid-template-columns: 1fr; }
+      .flow-diagram { grid-template-columns: repeat(2, 1fr); }
+      .bridge-stage { grid-template-columns: 1fr; }
+      .frontier-line { height: 2px; width: 100%; }
+      .guarantees-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .flow-diagram, .sources-grid, .toggle-list { grid-template-columns: 1fr; }
+      .role-tabs { grid-template-columns: repeat(2, 1fr); }
+      .ot-gantt-rows { grid-template-columns: repeat(2, 1fr); }
+      .brand-sub { display: none; }
+      .btn-nav span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand" onclick="goToSlide(0)" title="Volver al inicio">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <circle cx="5" cy="6" r="2" stroke="#38BDF8"></circle>
+          <circle cx="19" cy="6" r="2" stroke="#38BDF8"></circle>
+          <circle cx="5" cy="18" r="2" stroke="#38BDF8"></circle>
+          <circle cx="19" cy="18" r="2" stroke="#38BDF8"></circle>
+          <line x1="6.8" y1="7.2" x2="9.8" y2="10"></line>
+          <line x1="17.2" y1="7.2" x2="14.2" y2="10"></line>
+          <line x1="6.8" y1="16.8" x2="9.8" y2="14"></line>
+          <line x1="17.2" y1="16.8" x2="14.2" y2="14"></line>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">ORIÓN <span>360°</span> | UAF</div>
+        <div class="brand-sub">Inteligencia y Consulta Centralizada</div>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <div class="slide-counter" id="slideCounter">1 / 8</div>
+      <button class="btn-nav" id="btnPrev" onclick="prevSlide()" aria-label="Diapositiva anterior">
+        &#8592; <span>Anterior</span>
+      </button>
+      <button class="btn-nav" id="btnNext" onclick="nextSlide()" aria-label="Siguiente diapositiva">
+        <span>Siguiente</span> &#8594;
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressBar"></div>
+  </div>
+
+  <!-- DECK DE DIAPOSITIVAS -->
+  <main class="deck" id="deck">
+
+    <!-- ========================================================================
+         DIAPOSITIVA 1: PORTADA EJECUTIVA
+         ======================================================================== -->
+    <section class="slide active" data-slide="0">
+      <canvas id="constellation-canvas"></canvas>
+      <div class="slide-inner hero-wrap">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          Unidad de Análisis Financiero · Plataforma de Inteligencia
+        </div>
+
+        <h1>
+          <span class="hero-title-accent">ORIÓN 360°</span>
+        </h1>
+
+        <p class="lead" style="margin: 0 auto;">
+          Inteligencia Centralizada y Detección Temprana <strong>LA/FT/CO</strong> a partir de un único <strong>RUT</strong>.
+          Orquestación paralela de convenios y fuentes abiertas, expansión automática de malla familiar, societaria y patrimonial, barrido de riesgo y scoring calibrado.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-value"><span class="counter" data-target="12">0</span><span>+</span></div>
+            <div class="kpi-label">Fuentes Integradas<br>Públicas y de Convenio</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-value">4–6 <span>seg</span></div>
+            <div class="kpi-label">Tiempo Promedio<br>Consulta 360° Completa</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-value">360<span>°</span></div>
+            <div class="kpi-label">Expansión Automática<br>Red Familiar, Societaria y Bienes</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-value"><span class="counter" data-target="100">0</span><span>%</span></div>
+            <div class="kpi-label">Trazabilidad, Auditoría<br>y Gobernanza por Rol</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 8px;">
+          <button class="btn-primary" onclick="nextSlide()">
+            Comenzar Recorrido &#8594;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 2: EL DESAFÍO VS. ORIÓN
+         ======================================================================== -->
+    <section class="slide" data-slide="1">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">01 · Propuesta de Valor</span>
+          <h2>Del Modelo Fragmentado a la Inteligencia 360°</h2>
+          <p class="lead">
+            Compara el flujo operativo tradicional frente a la automatización e integración en paralelo que entrega ORIÓN a los equipos de análisis.
+          </p>
+        </div>
+
+        <div class="mode-switch" role="tablist">
+          <button class="mode-btn active" onclick="setCompareMode('both', this)">Vista Comparativa</button>
+          <button class="mode-btn" onclick="setCompareMode('old', this)">Enfocar Modelo Tradicional</button>
+          <button class="mode-btn" onclick="setCompareMode('orion', this)">Enfocar ORIÓN 360°</button>
+        </div>
+
+        <div class="compare-grid">
+          <!-- Columna Tradicional -->
+          <div class="card compare-col" id="colOld">
+            <div class="col-header">
+              <div>
+                <h3 style="font-size:1.1rem;">Modelo Tradicional Fragmentado</h3>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">Recopilación manual y silos de información</span>
+              </div>
+              <span class="badge-tag badge-red">Alta Fricción</span>
+            </div>
+            <ul class="compare-list">
+              <li class="compare-item">
+                <span style="color:var(--crimson); font-weight:800;">✕</span>
+                <div>
+                  <strong>Múltiples portales y credenciales</strong>
+                  <p>El analista debe consultar uno por uno SRCeI, SII, CMF, listas ONU/OFAC, InfoProbidad, Mercado Público y prensa.</p>
+                </div>
+              </li>
+              <li class="compare-item">
+                <span style="color:var(--crimson); font-weight:800;">✕</span>
+                <div>
+                  <strong>Horas de recopilación por sujeto</strong>
+                  <p>Construir manualmente el árbol familiar y societario consume tiempo crítico antes de empezar el análisis sustantivo.</p>
+                </div>
+              </li>
+              <li class="compare-item">
+                <span style="color:var(--crimson); font-weight:800;">✕</span>
+                <div>
+                  <strong>Riesgo de omitir vínculos ocultos</strong>
+                  <p>Sociedades recién creadas (RES), socios indirectos o domicilios compartidos pasan inadvertidos sin cruce sistemático.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Columna ORIÓN -->
+          <div class="card compare-col card-gold" id="colOrion">
+            <div class="col-header">
+              <div>
+                <h3 style="font-size:1.1rem; color:var(--gold);">Plataforma ORIÓN 360°</h3>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">Orquestación paralela y scoring calibrado</span>
+              </div>
+              <span class="badge-tag badge-green">4–6 Segundos</span>
+            </div>
+            <ul class="compare-list">
+              <li class="compare-item">
+                <span style="color:var(--emerald); font-weight:800;">✓</span>
+                <div>
+                  <strong>Una sola consulta por RUT</strong>
+                  <p>Ingresa un único RUT de Persona Natural y ORIÓN dispara en paralelo todos los convenios institucionales y fuentes abiertas.</p>
+                </div>
+              </li>
+              <li class="compare-item">
+                <span style="color:var(--emerald); font-weight:800;">✓</span>
+                <div>
+                  <strong>Expansión automática de malla</strong>
+                  <p>Identifica cónyuge, padres, hijos, hermanos, representantes, socios, sociedades, propiedades y vehículos (junto con sus propietarios vinculados), y barre el riesgo sobre toda la red.</p>
+                </div>
+              </li>
+              <li class="compare-item">
+                <span style="color:var(--emerald); font-weight:800;">✓</span>
+                <div>
+                  <strong>Alertas priorizadas y trazabilidad total</strong>
+                  <p>Entrega Score 0–100 calibrado, factores críticos, prensa adversa filtrada y persistencia segura hacia Red Segura.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 3: ARQUITECTURA Y FLUJO EN VIVO
+         ======================================================================== -->
+    <section class="slide" data-slide="2">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">02 · Orquestación en Tiempo Real</span>
+          <h2>Arquitectura y Flujo de una Consulta 360°</h2>
+          <p class="lead">
+            Presiona <strong>"Simular Consulta 360°"</strong> para ver cómo ORIÓN ejecuta las 4 etapas en paralelo, o haz clic en cada etapa para inspeccionar su valor de negocio.
+          </p>
+        </div>
+
+        <div class="sim-toolbar">
+          <button class="btn-primary" id="btnSimulate" onclick="runFlowSimulation()">
+            &#9654; Simular Consulta 360°
+          </button>
+          <div class="timer-pill">
+            <span>Cronómetro 360°:</span>
+            <strong id="simClock">0.00 s</strong>
+            <span id="simStatus" style="color:var(--text-secondary); font-size:0.78rem;">Listo</span>
+          </div>
+        </div>
+
+        <div class="flow-diagram">
+          <div class="card stage-box selected" id="stage0" onclick="selectStage(0)">
+            <div class="stage-num"><span>Etapa 1</span><span id="st0-badge">~1.5s</span></div>
+            <div class="stage-title">Capa Base en Paralelo</div>
+            <div class="stage-tags">
+              <span class="mini-chip">SRCeI Red Familiar</span>
+              <span class="mini-chip">SRCeI Vehículos</span>
+              <span class="mini-chip">SII Consolidado</span>
+              <span class="mini-chip">Propiedades (SII)</span>
+            </div>
+          </div>
+
+          <div class="card stage-box" id="stage1" onclick="selectStage(1)">
+            <div class="stage-num"><span>Etapa 2</span><span id="st1-badge">~0.4s</span></div>
+            <div class="stage-title">Expansión de Malla</div>
+            <div class="stage-tags">
+              <span class="mini-chip">Titular + Familia</span>
+              <span class="mini-chip">Socios y Rep.</span>
+              <span class="mini-chip">Empresas y RES</span>
+              <span class="mini-chip">Vehículos y Propiedades</span>
+            </div>
+          </div>
+
+          <div class="card stage-box" id="stage2" onclick="selectStage(2)">
+            <div class="stage-num"><span>Etapa 3</span><span id="st2-badge">~1.2s</span></div>
+            <div class="stage-title">Barrido de Riesgo</div>
+            <div class="stage-tags">
+              <span class="mini-chip">ONU & OFAC</span>
+              <span class="mini-chip">PEP / Func. Púb.</span>
+              <span class="mini-chip">SUPERIR / MP</span>
+              <span class="mini-chip">Prensa Adversa</span>
+            </div>
+          </div>
+
+          <div class="card stage-box" id="stage3" onclick="selectStage(3)">
+            <div class="stage-num"><span>Etapa 4</span><span id="st3-badge">~0.1s</span></div>
+            <div class="stage-title">Inteligencia y Riesgo</div>
+            <div class="stage-tags">
+              <span class="mini-chip">Red Oculta</span>
+              <span class="mini-chip">Depuración Domicilios Masivos</span>
+              <span class="mini-chip">Score 0–100</span>
+              <span class="mini-chip">Auditoría</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra paralela CMF -->
+        <div class="cmf-parallel-track">
+          <div style="min-width: 210px;">
+            <strong style="font-size:0.84rem; color:var(--cyan);">CMF en Segundo Plano (Paralelo)</strong>
+            <div style="font-size:0.74rem; color:var(--text-secondary);">Inicia en 0.0s · Deudas y Acreencias</div>
+          </div>
+          <div class="cmf-bar-wrap">
+            <div class="cmf-bar-fill" id="cmfBar"></div>
+          </div>
+          <div style="font-family:monospace; font-size:0.82rem; color:var(--gold); min-width:70px; text-align:right;" id="cmfLabel">0%</div>
+        </div>
+
+        <!-- Panel de detalle didáctico -->
+        <div class="card stage-detail-panel" id="stageDetailPanel">
+          <div>
+            <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold); font-weight:700;" id="stageDetailTag">
+              ETAPA 1 · CAPA BASE EN PARALELO
+            </div>
+            <h3 style="font-size:1.05rem; margin: 4px 0;" id="stageDetailTitle">Identificación integral del titular en segundos</h3>
+            <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;" id="stageDetailDesc">
+              Desde el segundo cero, ORIÓN consulta simultáneamente el Registro Civil (red familiar, posesiones efectivas e información vehicular), el SII consolidado (perfil tributario, direcciones, giros, propiedades, representantes, socios y sociedades) y lanza CMF en segundo plano para no bloquear el resto del análisis.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 4: ECOSISTEMA DE FUENTES
+         ======================================================================== -->
+    <section class="slide" data-slide="3">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">03 · Cobertura de Información</span>
+          <h2>Ecosistema de Fuentes Integradas</h2>
+          <p class="lead">
+            Haz clic en cualquiera de las 10 fuentes para revisar qué aporta al analista, cómo se actualiza y qué señales de alerta detecta.
+          </p>
+        </div>
+
+        <div class="sources-layout">
+          <div class="sources-grid" id="sourcesGrid">
+            <!-- Generado por JS -->
+          </div>
+
+          <div class="card inspector-panel" id="sourceInspector">
+            <!-- Actualizado por JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 5: MOTOR DE RIESGO Y SCORING CALIBRADO
+         ======================================================================== -->
+    <section class="slide" data-slide="4">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">04 · Inteligencia Analítica</span>
+          <h2>Motor de Riesgo y Scoring Calibrado (0 a 100)</h2>
+          <p class="lead">
+            ORIÓN aplica <strong>topes por dominio</strong> para evitar inflación artificial del puntaje. Activa o desactiva hallazgos en vivo para simular cómo clasifica el riesgo.
+          </p>
+        </div>
+
+        <div class="risk-layout">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <strong style="font-size:0.92rem;">Simulador de Hallazgos Detectados</strong>
+              <button class="btn-nav" style="padding:5px 10px; font-size:0.76rem;" onclick="resetRiskSim()">Reiniciar</button>
+            </div>
+            <div class="toggle-list" id="riskToggleList">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+
+          <div class="card gauge-panel">
+            <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; font-weight:700;">
+              Evaluación de Riesgo en Tiempo Real
+            </div>
+
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 220 125" width="220" height="125">
+                <!-- Arco fondo -->
+                <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16" stroke-linecap="round"/>
+                <!-- Arco dinámico -->
+                <path id="gaugeArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#10B981" stroke-width="16" stroke-linecap="round"
+                      stroke-dasharray="282.74" stroke-dashoffset="282.74" style="transition: stroke-dashoffset 0.5s cubic-bezier(0.4,0,0.2,1), stroke 0.35s ease;"/>
+              </svg>
+              <div class="gauge-score-text">
+                <div class="gauge-number" id="gaugeScore">0</div>
+                <div class="gauge-level" id="gaugeLevel" style="color:var(--emerald);">BAJO</div>
+              </div>
+            </div>
+
+            <div class="factors-box">
+              <h4>Factores Priorizados</h4>
+              <div class="factor-chip-list" id="activeFactors">
+                <span style="font-size:0.8rem; color:var(--text-muted);">Sin señales de alerta activas. Activa un hallazgo a la izquierda.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 6: PUENTE SEGURO RED ABIERTA -> RED SEGURA (BONUS TRACK)
+         ======================================================================== -->
+    <section class="slide" data-slide="5">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">05 · Bonus Track · Seguridad e Integridad de Datos</span>
+          <h2>Puente Seguro: Red Abierta &#8594; Red Segura</h2>
+          <p class="lead">
+            Arquitectura desacoplada que protege la frontera de seguridad de la UAF y garantiza la persistencia atómica de cada consulta 360° en <strong>27 tablas relacionales de SQL Server</strong>.
+          </p>
+        </div>
+
+        <div class="bridge-stage">
+          <!-- Red Abierta -->
+          <div class="zone-box zone-open">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--cyan); font-size:1rem;">RED ABIERTA</strong>
+              <span class="badge-tag badge-cyan">Ingesta Asíncrona</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.45;">
+              ORIÓN consulta fuentes externas y, sin frenar al analista, encola el payload JSON 360° en <strong>SQLite WAL</strong> con identificador único <code>uuid_envio</code>.
+            </p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+              <span class="mini-chip">/api/red-segura/encolar</span>
+              <span class="mini-chip">Cola Local WAL</span>
+            </div>
+          </div>
+
+          <!-- Frontera -->
+          <div class="frontier-col">
+            <span style="font-size:0.68rem; font-weight:700; letter-spacing:0.1em; color:var(--gold); text-transform:uppercase;">Frontera UAF</span>
+            <div class="frontier-line">
+              <div class="packet-track">
+                <div class="packet-pulse"></div>
+              </div>
+            </div>
+            <span style="font-size:0.72rem; color:var(--text-secondary);">Replicación<br>Controlada</span>
+          </div>
+
+          <!-- Red Segura -->
+          <div class="zone-box zone-secure">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--emerald); font-size:1rem;">RED SEGURA (SQL Server)</strong>
+              <span class="badge-tag badge-green">Bonus · 27 Tablas Finales</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.45;">
+              El payload llega a <code>[AlmacenXML].dbo.orion_staging_ingesta</code> y el SP <code>usp_procesar_staging_orion_poc</code> lo desarma atómicamente en <strong>27 tablas relacionales</strong>.
+            </p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+              <span class="mini-chip">COMMIT por Fila</span>
+              <span class="mini-chip">Deduplicación Estricta</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="guarantees-grid">
+          <div class="card guarantee-card active" onclick="highlightGuarantee(this)">
+            <strong style="color:var(--gold); font-size:0.92rem; display:block; margin-bottom:6px;">1. Cero Pérdida de Datos</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); line-height:1.45;">
+              Validación idempotente por <code>uuid_envio</code>: nada se elimina en Red Abierta hasta confirmar su persistencia en Staging de Red Segura.
+            </p>
+          </div>
+          <div class="card guarantee-card" onclick="highlightGuarantee(this)">
+            <strong style="color:var(--cyan); font-size:0.92rem; display:block; margin-bottom:6px;">2. Integridad Absoluta</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); line-height:1.45;">
+              Los datos se almacenan fielmente tal como provienen de cada fuente oficial, sin alteraciones de negocio y con manejo seguro de nulos.
+            </p>
+          </div>
+          <div class="card guarantee-card" onclick="highlightGuarantee(this)">
+            <strong style="color:var(--emerald); font-size:0.92rem; display:block; margin-bottom:6px;">3. Flujo Desacoplado</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); line-height:1.45;">
+              El analista recibe su respuesta en segundos; la replicación y desarme relacional ocurren en segundo plano con reintentos automáticos.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 7: GOBERNANZA, AUDITORÍA Y ROLES
+         ======================================================================== -->
+    <section class="slide" data-slide="6">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="eyebrow">06 · Control Operativo y Continuidad</span>
+          <h2>Gobernanza, Auditoría en Vivo y Operación Autónoma</h2>
+          <p class="lead">
+            Control granular por perfil de usuario, mantenimiento diario automatizado de bases locales y registro completo de cada consulta realizada.
+          </p>
+        </div>
+
+        <div class="gov-layout">
+          <!-- Selector de Roles -->
+          <div class="card">
+            <strong style="font-size:0.9rem; display:block; margin-bottom:10px;">Perfiles y Permisos del Sistema</strong>
+            <div class="role-tabs">
+              <button class="role-tab active" onclick="selectRole('ANALISTA', this)">ANALISTA</button>
+              <button class="role-tab" onclick="selectRole('COORDINADOR', this)">COORDINADOR</button>
+              <button class="role-tab" onclick="selectRole('JEFATURA', this)">JEFATURA</button>
+              <button class="role-tab" onclick="selectRole('ADMIN', this)">ADMIN</button>
+            </div>
+            <div id="roleDetailBox" style="padding:14px; border-radius:var(--radius-sm); background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); min-height:175px;">
+              <!-- Actualizado por JS -->
+            </div>
+          </div>
+
+          <!-- Scheduler Autónomo + Stream -->
+          <div class="card">
+            <strong style="font-size:0.9rem; display:block; margin-bottom:10px;">Scheduler Autónomo Diario (Sin Intervención Manual)</strong>
+            <div class="scheduler-list">
+              <div class="sched-row">
+                <span>Sincronización Lista OFAC SDN & ONU</span>
+                <span class="sched-time">06:00 – 06:05</span>
+              </div>
+              <div class="sched-row">
+                <span>Boletín Concursal SUPERIR</span>
+                <span class="sched-time">06:15</span>
+              </div>
+              <div class="sched-row">
+                <span>Tu Empresa en un Día (RES) & Licitaciones</span>
+                <span class="sched-time">Lun 06:30</span>
+              </div>
+              <div class="sched-row">
+                <span>Funcionarios Públicos (InfoProbidad + Transp.)</span>
+                <span class="sched-time">06:45 & 13:30</span>
+              </div>
+              <div class="sched-row">
+                <span>Limpieza Programada de PDFs Temporales CMF</span>
+                <span class="sched-time">07:00 & 18:00</span>
+              </div>
+            </div>
+
+            <div class="audit-stream-box">
+              <span class="pulse-dot"></span>
+              <span id="auditTicker">SSE Auditoría en Vivo · Registro de usuario, IP, latencia por WS, score y exportación CSV.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         DIAPOSITIVA 8: ÁRBOL INTERACTIVO DE ORQUESTACIÓN 360° EN TIEMPO REAL
+         ======================================================================== -->
+    <section class="slide" data-slide="7">
+      <div class="ot-inner">
+        <div class="ot-head-row">
+          <div class="slide-header">
+            <span class="eyebrow">07 · Explorador Interactivo de Orquestación</span>
+            <h2>Árbol en Vivo de Consultas ORIÓN 360°</h2>
+            <p class="lead" style="font-size:0.9rem; max-width:900px;">
+              Visualiza paso a paso cómo un único RUT dispara convenios en tiempo real, expande la malla, barre el riesgo y replica a Red Segura.
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de Controles Interactivos -->
+        <div class="ot-toolbar">
+          <div class="ot-ctrl-left">
+            <button id="otBtnPlay" class="btn-primary ot-btn-sm" type="button">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="3,2 14,8 3,14"/></svg>
+              <span>Iniciar Animación</span>
+            </button>
+            <button id="otBtnStep" class="ot-btn-step ot-btn-sm" type="button">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="2,2 10.5,8 2,14"/><rect x="11.5" y="2" width="2.5" height="12" rx="0.6"/></svg>
+              <span>Paso a Paso</span>
+            </button>
+            <button id="otBtnRS" class="ot-btn-emerald" type="button" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Simular Envío a Red Segura</span>
+            </button>
+          </div>
+
+          <div class="ot-metrics">
+            <span class="ot-metric-pill">Tiempo: <strong id="otClock">0.00s / 4.50s</strong></span>
+            <span class="ot-metric-pill">Nodos: <strong id="otNodesCount">0 / 21</strong></span>
+            <span class="ot-metric-pill ot-pill-gold">Secuencial: ~24.8s vs ORIÓN Paralelo: 4.5s (82% más rápido)</span>
+          </div>
+        </div>
+
+        <!-- Workspace: Grafo SVG + Panel Inspector -->
+        <div class="ot-workspace">
+          <div class="card ot-svg-card">
+            <svg id="otSvg" class="ot-svg" viewBox="0 0 1120 680" preserveAspectRatio="xMidYMid meet" aria-label="Árbol interactivo de consultas ORIÓN 360°">
+              <defs>
+                <filter id="otGlow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <marker id="otArrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+                </marker>
+              </defs>
+
+              <!-- Cabeceras de columnas -->
+              <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#64748B" letter-spacing="0.8">
+                <text x="68" y="18" text-anchor="middle">ORIGEN</text>
+                <text x="215" y="18" text-anchor="middle">ETAPA 1 · INSTITUCIONES</text>
+                <text x="415" y="18" text-anchor="middle">ETAPA 1 · SUB-SERVICIOS (PARALELO)</text>
+                <text x="625" y="18" text-anchor="middle">ETAPA 2 · MALLA</text>
+                <text x="815" y="18" text-anchor="middle">ETAPA 3 · RIESGO</text>
+                <text x="1015" y="18" text-anchor="middle">ETAPA 4 · INTELIGENCIA</text>
+              </g>
+
+              <!-- Frontera UAF (Red Abierta -> Red Segura) -->
+              <g id="otFrontier">
+                <line x1="920" y1="455" x2="1110" y2="455" stroke="rgba(212, 175, 55, 0.55)" stroke-width="1.5" stroke-dasharray="6 4" />
+                <rect x="955" y="443" width="120" height="22" rx="11" fill="#0B0E14" stroke="rgba(212, 175, 55, 0.65)" stroke-width="1" />
+                <text x="1015" y="457" text-anchor="middle" fill="#D4AF37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">FRONTERA UAF</text>
+              </g>
+
+              <g id="otEdgesLayer"></g>
+              <g id="otPulsesLayer"></g>
+              <g id="otNodesLayer"></g>
+            </svg>
+          </div>
+
+          <!-- Panel Inspector de Nodo -->
+          <aside class="card card-gold ot-inspector" aria-live="polite">
+            <div class="ot-insp-top">
+              <div class="ot-insp-badges" id="otInspBadges">
+                <span class="badge-tag badge-gold">ORIGEN · CONSULTA 360°</span>
+              </div>
+              <div class="ot-insp-title">
+                <span id="otInspTitle">RUT Titular (Persona Natural)</span>
+                <span class="ot-insp-time" id="otInspTime">0.00s</span>
+              </div>
+              <p class="ot-insp-desc" id="otInspDesc">
+                Haz clic en cualquier nodo del árbol o presiona "Iniciar Animación" para observar en vivo cómo ORIÓN orquesta los convenios y fuentes abiertas.
+              </p>
+              <div class="ot-insp-sec">
+                <h4>Sub-servicios / Campos Extraídos</h4>
+                <ul id="otInspFields"></ul>
+              </div>
+              <div class="ot-insp-alert" id="otInspAlert">
+                Señal LA/FT/CO: Selecciona un nodo para ver su aporte al Scoring Calibrado 0–100.
+              </div>
+            </div>
+
+            <div>
+              <div class="ot-log-head">Telemetría de Ejecución en Vivo</div>
+              <div class="ot-log-box" id="otLogBox">
+                <div class="ot-log-line"><span class="ot-log-ts">[0.00s]</span> Motor ORIÓN 360° listo. Esperando inicio de simulación...</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Línea de Tiempo Gantt Compacta -->
+        <div class="card ot-gantt">
+          <div class="ot-gantt-title">
+            <span>Línea de Tiempo Paralela (Gantt en Vivo · 0.00s a 4.50s + Red Segura)</span>
+            <span id="otStageLabel" style="color:var(--gold);">Listo para ejecutar</span>
+          </div>
+          <div class="ot-gantt-rows" id="otGanttRows"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA INFERIOR DE CAPÍTULOS -->
+  <nav class="bottombar" aria-label="Capítulos de la presentación">
+    <button class="chapter-pill active" onclick="goToSlide(0)">1. Portada</button>
+    <button class="chapter-pill" onclick="goToSlide(1)">2. Desafío vs ORIÓN</button>
+    <button class="chapter-pill" onclick="goToSlide(2)">3. Flujo 360°</button>
+    <button class="chapter-pill" onclick="goToSlide(3)">4. Fuentes</button>
+    <button class="chapter-pill" onclick="goToSlide(4)">5. Scoring</button>
+    <button class="chapter-pill" onclick="goToSlide(5)">6. Red Segura</button>
+    <button class="chapter-pill" onclick="goToSlide(6)">7. Gobernanza</button>
+    <button class="chapter-pill" onclick="goToSlide(7)">8. Árbol 360°</button>
+  </nav>
+
+  <script>
+    /* ==========================================================================
+       ESTADO GLOBAL Y NAVEGACIÓN DE DIAPOSITIVAS
+       ========================================================================== */
+    const slides = document.querySelectorAll('.slide');
+    const pills = document.querySelectorAll('.chapter-pill');
+    const progressBar = document.getElementById('progressBar');
+    const slideCounter = document.getElementById('slideCounter');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    let currentSlide = 0;
+
+    function updateSlideUI() {
+      slides.forEach((s, idx) => s.classList.toggle('active', idx === currentSlide));
+      pills.forEach((p, idx) => p.classList.toggle('active', idx === currentSlide));
+      const pct = ((currentSlide + 1) / slides.length) * 100;
+      progressBar.style.width = pct + '%';
+      slideCounter.textContent = `${currentSlide + 1} / ${slides.length}`;
+      btnPrev.disabled = currentSlide === 0;
+      btnNext.disabled = currentSlide === slides.length - 1;
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      currentSlide = index;
+      updateSlideUI();
+    }
+
+    function nextSlide() { goToSlide(currentSlide + 1); }
+    function prevSlide() { goToSlide(currentSlide - 1); }
+
+    // Navegación por teclado
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key >= '1' && e.key <= '8') {
+        goToSlide(parseInt(e.key, 10) - 1);
+      }
+    });
+
+    // Soporte swipe táctil para tablets/móviles
+    let touchStartX = 0;
+    document.getElementById('deck').addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    document.getElementById('deck').addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 60) {
+        if (diff < 0) nextSlide();
+        else prevSlide();
+      }
+    }, { passive: true });
+
+    /* ==========================================================================
+       SLIDE 1: ANIMACIÓN DE CONSTELACIÓN EN CANVAS Y CONTEO DE KPIS
+       ========================================================================== */
+    function initConstellation() {
+      const canvas = document.getElementById('constellation-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, nodes = [];
+
+      function resize() {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+        nodes = Array.from({ length: 38 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          r: Math.random() * 2 + 1.2
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(212, 175, 55, 0.75)' : 'rgba(56, 189, 248, 0.65)';
+          ctx.fill();
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dist = Math.hypot(n.x - m.x, n.y - m.y);
+            if (dist < 130) {
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(m.x, m.y);
+              ctx.strokeStyle = `rgba(212, 175, 55, ${(1 - dist / 130) * 0.22})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    }
+
+    function animateCounters() {
+      document.querySelectorAll('.counter').forEach((el) => {
+        const target = parseInt(el.dataset.target, 10);
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target / 35));
+        const timer = setInterval(() => {
+          current += step;
+          if (current >= target) {
+            el.textContent = target;
+            clearInterval(timer);
+          } else {
+            el.textContent = current;
+          }
+        }, 28);
+      });
+    }
+
+    /* ==========================================================================
+       SLIDE 2: COMPARATIVA INTERACTIVA
+       ========================================================================== */
+    function setCompareMode(mode, btn) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const colOld = document.getElementById('colOld');
+      const colOrion = document.getElementById('colOrion');
+
+      colOld.classList.remove('dimmed', 'highlighted');
+      colOrion.classList.remove('dimmed', 'highlighted');
+
+      if (mode === 'old') {
+        colOrion.classList.add('dimmed');
+        colOld.classList.add('highlighted');
+      } else if (mode === 'orion') {
+        colOld.classList.add('dimmed');
+        colOrion.classList.add('highlighted');
+      }
+    }
+
+    /* ==========================================================================
+       SLIDE 3: FLUJO INTERACTIVO Y SIMULADOR 360°
+       ========================================================================== */
+    const stageDetails = [
+      {
+        tag: "ETAPA 1 · CAPA BASE EN PARALELO",
+        title: "Identificación integral del titular en segundos",
+        desc: "Desde el segundo cero, ORIÓN consulta simultáneamente el Registro Civil (red familiar, posesiones efectivas e información vehicular), el SII consolidado (perfil tributario, direcciones, giros, propiedades, representantes, socios y sociedades) y lanza CMF en segundo plano para no bloquear el resto del análisis."
+      },
+      {
+        tag: "ETAPA 2 · EXPANSIÓN AUTOMÁTICA DE MALLA",
+        title: "Construcción de la red familiar, societaria y patrimonial vinculada",
+        desc: "A partir de los resultados de SRCeI, SII y Tu Empresa en un Día (RES), ORIÓN arma automáticamente el universo vinculado: titular, cónyuge, padres, hijos, hermanos, representantes legales, socios, empresas participadas, propiedades y vehículos (junto con sus propietarios vinculados)."
+      },
+      {
+        tag: "ETAPA 3 · BARRIDO DE RIESGO SOBRE TODA LA RED",
+        title: "Cruce masivo contra listas restrictivas y fuentes abiertas",
+        desc: "Todos los integrantes de la malla se evalúan simultáneamente contra ONU, OFAC SDN, PEP/InfoProbidad, Funcionarios Públicos, Boletín Concursal (SUPERIR), Mercado Público/Licitaciones y Prensa Adversa (Google News Chile + Diario Financiero)."
+      },
+      {
+        tag: "ETAPA 4 · INTELIGENCIA, RED OCULTA Y SCORING",
+        title: "Consolidación de alertas priorizadas para el analista",
+        desc: "Detecta domicilios compartidos (Red Oculta) depurando oficinas virtuales y domicilios tributarios masivos marcados como ruido, calcula el Score 0–100 con topes por dominio, registra la auditoría completa y deja lista la ficha ejecutiva."
+      }
+    ];
+
+    function selectStage(idx) {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`stage${i}`).classList.toggle('selected', i === idx);
+      }
+      document.getElementById('stageDetailTag').textContent = stageDetails[idx].tag;
+      document.getElementById('stageDetailTitle').textContent = stageDetails[idx].title;
+      document.getElementById('stageDetailDesc').textContent = stageDetails[idx].desc;
+    }
+
+    let simInterval = null;
+    function runFlowSimulation() {
+      if (simInterval) clearInterval(simInterval);
+      const btn = document.getElementById('btnSimulate');
+      const clock = document.getElementById('simClock');
+      const status = document.getElementById('simStatus');
+      const cmfBar = document.getElementById('cmfBar');
+      const cmfLabel = document.getElementById('cmfLabel');
+
+      btn.disabled = true;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`stage${i}`);
+        el.classList.remove('running', 'done');
+      }
+
+      let elapsed = 0;
+      const total = 4.5;
+      simInterval = setInterval(() => {
+        elapsed += 0.05;
+        if (elapsed > total) elapsed = total;
+        clock.textContent = elapsed.toFixed(2) + ' s';
+
+        // CMF corre en paralelo de 0.0s a 4.5s
+        const cmfPct = Math.min(100, Math.round((elapsed / 4.4) * 100));
+        cmfBar.style.width = cmfPct + '%';
+        cmfLabel.textContent = cmfPct === 100 ? 'OK (4.4s)' : cmfPct + '%';
+
+        if (elapsed < 1.5) {
+          status.textContent = 'Consultando SRCeI + SII + CMF...';
+          document.getElementById('stage0').classList.add('running');
+          selectStage(0);
+        } else if (elapsed < 2.0) {
+          document.getElementById('stage0').classList.replace('running', 'done');
+          document.getElementById('stage1').classList.add('running');
+          status.textContent = 'Expandiendo malla familiar, societaria y bienes...';
+          selectStage(1);
+        } else if (elapsed < 3.6) {
+          document.getElementById('stage1').classList.replace('running', 'done');
+          document.getElementById('stage2').classList.add('running');
+          status.textContent = 'Barriendo ONU, OFAC, PEP, MP y Prensa...';
+          selectStage(2);
+        } else if (elapsed < 4.5) {
+          document.getElementById('stage2').classList.replace('running', 'done');
+          document.getElementById('stage3').classList.add('running');
+          status.textContent = 'Calculando Red Oculta y Score 360°...';
+          selectStage(3);
+        } else {
+          document.getElementById('stage3').classList.replace('running', 'done');
+          status.textContent = 'Consulta 360° Completada';
+          btn.disabled = false;
+          clearInterval(simInterval);
+        }
+      }, 50);
+    }
+
+    /* ==========================================================================
+       SLIDE 4: ECOSISTEMA DE FUENTES INTERACTIVO
+       ========================================================================== */
+    const sourcesData = [
+      {
+        name: "SRCeI (Registro Civil)",
+        sub: "Identidad, Familia, Posesiones y Vehículos",
+        mode: "Tiempo Real (WS)",
+        badge: "badge-cyan",
+        value: "Entrega la identidad verificada del titular, su red familiar completa (cónyuge, padres, hijos, hermanos y progenitores en común), posesiones efectivas e información vehicular asociada (historial de vehículos y propietarios vinculados).",
+        alerts: ["Patrimonio vehicular de alto valor o inconsistente con renta.", "Expansión automática de vínculos familiares, herencias y vinculados a vehículos para detección de testaferros."]
+      },
+      {
+        name: "SII (Impuestos Internos)",
+        sub: "Perfil Tributario, Propiedades y Sociedades",
+        mode: "Tiempo Real (WS)",
+        badge: "badge-cyan",
+        value: "Consolida tipo de contribuyente e inicio de actividades, tramos de renta, direcciones registradas, giros económicos, documentos tributarios autorizados (facturación), bienes raíces con avalúo fiscal, representantes legales, socios y empresas participadas.",
+        alerts: ["Descalce patrimonial (bienes raíces y vehículos vs. tramo de renta) o sociedades sin inicio de actividades/facturación.", "Mallas societarias complejas y domicilios compartidos para Red Oculta."]
+      },
+      {
+        name: "CMF (Deudas y Acreencias)",
+        sub: "Sistema Financiero + PDF",
+        mode: "Tiempo Real (Paralelo + Caché)",
+        badge: "badge-cyan",
+        value: "Consulta en segundo plano la posición de deudas y acreencias en instituciones financieras, con descarga bajo demanda del certificado PDF oficial.",
+        alerts: ["Sobreendeudamiento o créditos relevantes en instituciones financieras.", "Historial financiero consolidado sin frenar la consulta 360°."]
+      },
+      {
+        name: "ONU & OFAC SDN",
+        sub: "Listas Restrictivas Internacionales",
+        mode: "Sincronización Autónoma Diaria (06:00)",
+        badge: "badge-gold",
+        value: "Cruce instantáneo en memoria de toda la red contra la Lista Consolidada del Consejo de Seguridad de la ONU y la lista OFAC SDN.",
+        alerts: ["Sanciones por terrorismo, proliferación o narcotráfico (Riesgo CRÍTICO).", "Coincidencias por nombre exacto, alias o documentos."]
+      },
+      {
+        name: "PEP / InfoProbidad",
+        sub: "Personas Expuestas Políticamente",
+        mode: "Caché Local + Consulta Red",
+        badge: "badge-gold",
+        value: "Identifica si el titular o algún integrante de su red familiar/societaria ostenta o ha ostentado cargos de alta exposición política.",
+        alerts: ["Exposición política directa o por vínculo familiar cercano.", "Cruce con declaraciones de patrimonio e intereses."]
+      },
+      {
+        name: "Funcionarios Públicos",
+        sub: "InfoProbidad + Transparencia",
+        mode: "Sincronización Autónoma 2x/Día",
+        badge: "badge-gold",
+        value: "Base local sincronizada automáticamente dos veces al día con dotaciones públicas para detectar vínculos con organismos del Estado.",
+        alerts: ["Conflictos de interés entre funcionarios públicos y sociedades proveedoras.", "Cruce automático con licitaciones adjudicadas."]
+      },
+      {
+        name: "Boletín Concursal (SUPERIR)",
+        sub: "Insolvencia y Liquidaciones",
+        mode: "Sincronización Autónoma Diaria (06:15)",
+        badge: "badge-gold",
+        value: "Verifica procedimientos concursales de liquidación o reorganización vigentes sobre el titular y sus empresas relacionadas.",
+        alerts: ["Empresas en liquidación forzosa o quiebra.", "Historial de insolvencia recurrente en la malla societaria."]
+      },
+      {
+        name: "Tu Empresa en un Día (RES)",
+        sub: "Registro de Empresas y Sociedades",
+        mode: "Sincronización Autónoma Semanal",
+        badge: "badge-gold",
+        value: "Detecta constituciones y modificaciones societarias en el Registro de Empresas y Sociedades, incorporándolas automáticamente a la malla.",
+        alerts: ["Sociedades constituidas sin aprobación/inicio de actividades en SII.", "Creación acelerada de empresas pantalla o instrumentales."]
+      },
+      {
+        name: "Mercado Público & Licitaciones",
+        sub: "ChileCompra y Contratación Estatal",
+        mode: "Tiempo Real + Sync Semanal",
+        badge: "badge-cyan",
+        value: "Revisa si el titular o sus empresas son proveedores del Estado, su estado de habilidad y el historial de licitaciones en la red.",
+        alerts: ["Inhabilidades graves o sanciones vigentes en Mercado Público.", "Cruces entre proveedores del Estado y funcionarios/PEP de la misma red."]
+      },
+      {
+        name: "Prensa Adversa (OSINT)",
+        sub: "Google News Chile + Diario Financiero",
+        mode: "Tiempo Real + Caché SQLite",
+        badge: "badge-cyan",
+        value: "Busca menciones en medios nacionales y Diario Financiero sobre el titular y sus sociedades, clasificando severidad con taxonomía LA/FT/CO.",
+        alerts: ["Crimen organizado, lavado de activos, fraude al fisco, formalizaciones.", "Filtros estrictos contra homónimos y ruido corporativo irrelevante."]
+      }
+    ];
+
+    function renderSources() {
+      const grid = document.getElementById('sourcesGrid');
+      grid.innerHTML = sourcesData.map((s, idx) => `
+        <div class="card source-card ${idx === 0 ? 'active' : ''}" onclick="selectSource(${idx}, this)">
+          <div>
+            <div class="source-name">${s.name}</div>
+            <div class="source-sub">${s.sub}</div>
+          </div>
+          <span style="color:var(--gold); font-size:0.9rem;">&#8250;</span>
+        </div>
+      `).join('');
+      showSourceDetail(0);
+    }
+
+    function selectSource(idx, el) {
+      document.querySelectorAll('.source-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      showSourceDetail(idx);
+    }
+
+    function showSourceDetail(idx) {
+      const s = sourcesData[idx];
+      document.getElementById('sourceInspector').innerHTML = `
+        <div>
+          <span class="badge-tag ${s.badge}">${s.mode}</span>
+          <h3 style="font-size:1.2rem; margin-top:10px;">${s.name}</h3>
+          <div style="font-size:0.84rem; color:var(--text-secondary);">${s.sub}</div>
+        </div>
+        <div class="inspector-section">
+          <h4>Qué aporta al analista</h4>
+          <p>${s.value}</p>
+        </div>
+        <div class="inspector-section">
+          <h4>Señales de alerta que detecta</h4>
+          <ul>
+            ${s.alerts.map(a => `<li>${a}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       SLIDE 5: SIMULADOR DE SCORING CALIBRADO EN VIVO
+       ========================================================================== */
+    const riskItems = [
+      { id: 'onu', label: 'Coincidencia Lista ONU', pts: 70, tag: '+70 · Crítico', critical: true },
+      { id: 'mp', label: 'Inhabilidad Grave Mercado Público', pts: 65, tag: '+65 · Crítico', critical: true },
+      { id: 'ofac', label: 'Coincidencia OFAC SDN', pts: 35, tag: '+35 · Alto', high: true },
+      { id: 'pep', label: 'PEP / InfoProbidad', pts: 20, tag: '+20 · Alto', high: true },
+      { id: 'conc', label: 'Boletín Concursal (SUPERIR)', pts: 20, tag: '+20 · Alto', high: true },
+      { id: 'prensa', label: 'Prensa Adversa Crítica/Alta', pts: 22, tag: '+12 a +22', medium: true },
+      { id: 'res', label: 'Sociedad RES sin Aprobación SII', pts: 12, tag: '+12 · Medio', medium: true },
+      { id: 'red', label: 'Cruce en Red Oculta', pts: 5, tag: '+5 · Medio', medium: true }
+    ];
+
+    function renderRiskToggles() {
+      const wrap = document.getElementById('riskToggleList');
+      wrap.innerHTML = riskItems.map(item => `
+        <label class="risk-toggle" id="rt-${item.id}">
+          <input type="checkbox" onchange="updateRiskSim('${item.id}', this.checked)" />
+          <div>
+            <div style="font-size:0.83rem; font-weight:600; line-height:1.25;">${item.label}</div>
+            <div style="font-size:0.72rem; color:var(--gold); margin-top:2px;">${item.tag}</div>
+          </div>
+          <div class="toggle-pill"></div>
+        </label>
+      `).join('');
+    }
+
+    const activeRiskSet = new Set();
+
+    function updateRiskSim(id, checked) {
+      const labelEl = document.getElementById(`rt-${id}`);
+      if (checked) {
+        activeRiskSet.add(id);
+        labelEl.classList.add('checked');
+      } else {
+        activeRiskSet.delete(id);
+        labelEl.classList.remove('checked');
+      }
+      recalculateGauge();
+    }
+
+    function resetRiskSim() {
+      activeRiskSet.clear();
+      document.querySelectorAll('.risk-toggle').forEach(el => {
+        el.classList.remove('checked');
+        el.querySelector('input').checked = false;
+      });
+      recalculateGauge();
+    }
+
+    function recalculateGauge() {
+      let score = 0;
+      let hasCritical = false;
+      let hasHigh = false;
+      let hasMedium = false;
+      const factors = [];
+
+      riskItems.forEach(item => {
+        if (activeRiskSet.has(item.id)) {
+          score += item.pts;
+          if (item.critical) hasCritical = true;
+          if (item.high) hasHigh = true;
+          if (item.medium) hasMedium = true;
+          factors.push(item.label);
+        }
+      });
+
+      score = Math.min(100, score);
+
+      let nivel = 'BAJO';
+      let color = '#10B981';
+      if (hasCritical || score >= 60) {
+        nivel = 'CRÍTICO';
+        color = '#EF4444';
+      } else if (hasHigh || score >= 25) {
+        nivel = 'ALTO';
+        color = '#F97316';
+      } else if (hasMedium || score >= 10) {
+        nivel = 'MEDIO';
+        color = '#F59E0B';
+      }
+
+      const arcLen = 282.74;
+      const offset = arcLen - (score / 100) * arcLen;
+      const arc = document.getElementById('gaugeArc');
+      arc.style.strokeDashoffset = offset;
+      arc.style.stroke = color;
+
+      document.getElementById('gaugeScore').textContent = score;
+      const lvlEl = document.getElementById('gaugeLevel');
+      lvlEl.textContent = nivel;
+      lvlEl.style.color = color;
+
+      const factorsWrap = document.getElementById('activeFactors');
+      if (factors.length === 0) {
+        factorsWrap.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Sin señales de alerta activas. Activa un hallazgo a la izquierda.</span>`;
+      } else {
+        factorsWrap.innerHTML = factors.slice(0, 5).map(f => `<span class="badge-tag badge-gold">${f}</span>`).join('');
+      }
+    }
+
+    /* ==========================================================================
+       SLIDE 6: GARANTÍAS PUENTE SEGURO
+       ========================================================================== */
+    function highlightGuarantee(card) {
+      document.querySelectorAll('.guarantee-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+    }
+
+    /* ==========================================================================
+       SLIDE 7: GOBERNANZA Y ROLES
+       ========================================================================== */
+    const rolesInfo = {
+      ANALISTA: {
+        title: "Perfil Analista Operativo",
+        badge: "badge-cyan",
+        scope: "Consulta 360° y Análisis de Casos",
+        items: [
+          "Ejecuta consultas 360° por RUT de Persona Natural con trazabilidad individual.",
+          "Visualiza malla familiar, societaria, patrimonial, prensa adversa, alertas y descarga PDFs CMF.",
+          "Encola antecedentes verificados hacia Red Segura para explotación analítica."
+        ]
+      },
+      COORDINADOR: {
+        title: "Perfil Coordinador de Unidad",
+        badge: "badge-gold",
+        scope: "Seguimiento Operativo y Calidad",
+        items: [
+          "Accede a la vista ejecutiva para monitorear volumen de consultas y distribución de riesgo.",
+          "Supervisa alertas críticas y tiempos de respuesta de los servicios integrados.",
+          "Exporta reportes de auditoría filtrados por rango de fechas, área o nivel de riesgo."
+        ]
+      },
+      JEFATURA: {
+        title: "Perfil Jefatura de División",
+        badge: "badge-gold",
+        scope: "Visión Estratégica y Tendencias LA/FT/CO",
+        items: [
+          "Panel Ejecutivo (/ejecutivo) con indicadores consolidados de riesgo y uso por división.",
+          "Identificación de tendencias regionales, giros críticos y cobertura de fuentes.",
+          "Respaldo gerencial con datos trazables y métricas de desempeño en tiempo real."
+        ]
+      },
+      ADMIN: {
+        title: "Perfil Administrador de Plataforma",
+        badge: "badge-green",
+        scope: "Control Total, Dotación y Salud de Servicios",
+        items: [
+          "Gestiona dotación, asignación de áreas y roles del panel de auditoría.",
+          "Ejecuta diagnósticos de salud (Ping de Fuentes 360°) y sincronizaciones bajo demanda.",
+          "Monitorea el stream de auditoría SSE en vivo y el estado de la cola hacia Red Segura."
+        ]
+      }
+    };
+
+    function selectRole(roleKey, btn) {
+      document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const r = rolesInfo[roleKey];
+      document.getElementById('roleDetailBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:1rem;">${r.title}</strong>
+          <span class="badge-tag ${r.badge}">${r.scope}</span>
+        </div>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:8px; font-size:0.85rem; color:var(--text-secondary); line-height:1.45;">
+          ${r.items.map(i => `<li>${i}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    /* ==========================================================================
+       SLIDE 8: ÁRBOL INTERACTIVO DE ORQUESTACIÓN 360° (ORION TREE ENGINE)
+       ========================================================================== */
+    const OrionTree = (function () {
+      const NS = "http://www.w3.org/2000/svg";
+
+      // Definición de los 25 nodos visuales (21 nodos hoja/etapa contabilizados en el contador X / 21)
+      const NODES = [
+        // Columna 1: Origen
+        {
+          id: "root", col: 1, x: 10, y: 270, w: 116, h: 74, accent: "#D4AF37", countable: false,
+          start: 0.00, end: 0.05, stage: 1,
+          title: "RUT Titular", sub: "Persona Natural · 360°", timeLbl: "0.00s",
+          stageBadge: "ORIGEN · CONSULTA ÚNICA", modeBadge: "Orquestador Paralelo", badgeCls: "badge-gold",
+          desc: "Un único RUT de Persona Natural dispara simultáneamente todos los convenios institucionales (SRCeI, SII, CMF) sin bloqueos secuenciales.",
+          fields: ["Validación y normalización de RUT", "Despacho asíncrono paralelo (Etapa 1)", "Inicio de cronómetro y trazabilidad por usuario/IP"],
+          alert: "Punto de partida quirúrgico para análisis individual en Inteligencia Financiera, Estratégica y Fiscalización."
+        },
+
+        // Columna 2A: Instituciones Padre (Etapa 1)
+        {
+          id: "srcei", col: 2, x: 150, y: 120, w: 132, h: 52, accent: "#38BDF8", countable: false,
+          start: 0.00, end: 1.45, stage: 1,
+          title: "SRCeI", sub: "Registro Civil (5 WS)", timeLbl: "1.45s",
+          stageBadge: "ETAPA 1 · CAPA BASE", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Consulta desacoplada en 5 llamadas paralelas hacia Registro Civil con manejo automático de reintentos para máxima estabilidad.",
+          fields: ["Red Familiar (RF)", "Datos Personales / Cert. RUT (DP)", "Vehículos (VH)", "Posesiones Efectivas (PE) y Personal Básico (PB)"],
+          alert: "Expansión automática de vínculos familiares, herencias y vinculados a vehículos para detección de testaferros."
+        },
+        {
+          id: "sii", col: 2, x: 150, y: 392, w: 132, h: 52, accent: "#38BDF8", countable: false,
+          start: 0.00, end: 1.30, stage: 1,
+          title: "SII Consolidado", sub: "Impuestos Internos (4)", timeLbl: "1.30s",
+          stageBadge: "ETAPA 1 · CAPA BASE", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Consolida en paralelo el perfil tributario completo, facturación autorizada, bienes raíces y malla societaria del sujeto.",
+          fields: ["Perfil Tributario, Giros y Direcciones", "Docs. Tributarios Autorizados (DTE)", "Bienes Raíces y Avalúo Fiscal", "Socios, Representantes y Sociedades"],
+          alert: "Permite detectar descalce patrimonial (bienes raíces/vehículos vs. tramo de renta) y domicilios compartidos."
+        },
+        {
+          id: "cmf", col: 2, x: 150, y: 584, w: 132, h: 54, accent: "#38BDF8", countable: false,
+          start: 0.00, end: 4.40, stage: 1,
+          title: "CMF 2do Plano", sub: "Paralelo No Bloqueante", timeLbl: "4.40s",
+          stageBadge: "ETAPA 1 · PARALELO", modeBadge: "Paralelo + Caché", badgeCls: "badge-cyan",
+          desc: "Corre en segundo plano desde 0.00s hasta 4.40s sin frenar la expansión de malla ni el barrido de riesgo.",
+          fields: ["Deudas y Acreencias financieras", "Certificado PDF oficial bajo demanda", "Limpieza programada de PDFs (07:00 & 18:00)"],
+          alert: "Detecta sobreendeudamiento o créditos relevantes en instituciones financieras sin afectar la latencia percibida."
+        },
+
+        // Columna 2B: Sub-servicios SRCeI (5)
+        {
+          id: "srcei_rf", col: 2.5, x: 312, y: 34, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 0.30, stage: 1,
+          title: "Red Familiar (RF)", sub: "Cónyuge, padres, hijos, hermanos", timeLbl: "0.25s",
+          stageBadge: "SRCeI · 1/5", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Obtiene la red familiar completa del titular incluyendo cónyuge, padres, hijos, hermanos y progenitores en común.",
+          fields: ["Núcleo familiar directo y extendido", "RUTs familiares para expansión automática"],
+          alert: "Clave para detectar uso de familiares como testaferros o traspasos patrimoniales encubiertos."
+        },
+        {
+          id: "srcei_dp", col: 2.5, x: 312, y: 84, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 0.80, stage: 1,
+          title: "Datos Pers. / Cert. RUT (DP)", sub: "Identidad oficial y filiación", timeLbl: "0.75s",
+          stageBadge: "SRCeI · 2/5", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Verifica identidad oficial, nombres legales, fecha de nacimiento, nacionalidad, estado civil y vigencia.",
+          fields: ["Identidad verificada y estado civil", "Filiación base para depuración de homónimos"],
+          alert: "Garantiza precisión en el cruce contra listas ONU/OFAC y prensa adversa."
+        },
+        {
+          id: "srcei_vh", col: 2.5, x: 312, y: 134, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 1.20, stage: 1,
+          title: "Vehículos (VH)", sub: "Historial y propietarios vinculados", timeLbl: "1.15s",
+          stageBadge: "SRCeI · 3/5", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Extrae vehículos inscritos, historial de propiedad y terceros propietarios vinculados a los mismos vehículos.",
+          fields: ["Patentes, marcas, años y avalúos", "Propietarios vinculados para expansión de malla"],
+          alert: "Patrimonio vehicular de alto valor o inconsistente con el tramo de renta declarado en SII."
+        },
+        {
+          id: "srcei_pe", col: 2.5, x: 312, y: 184, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 1.45, stage: 1,
+          title: "Posesiones Efectivas (PE)", sub: "Herencias · Desacoplado paralelo", timeLbl: "1.45s",
+          stageBadge: "SRCeI · 4/5", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Consulta en paralelo resoluciones de posesiones efectivas donde el sujeto aparece como causante o heredero.",
+          fields: ["Resoluciones de herencia registradas", "Vínculos sucesorios con terceros"],
+          alert: "Permite validar o descartar justificaciones lícitas de incrementos patrimoniales."
+        },
+        {
+          id: "srcei_pb", col: 2.5, x: 312, y: 234, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 1.40, stage: 1,
+          title: "Personal Básico (PB)", sub: "Antecedentes · Desacoplado paralelo", timeLbl: "1.35s",
+          stageBadge: "SRCeI · 5/5", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Obtiene antecedentes básicos complementarios, profesión u oficio registrado en el Servicio de Registro Civil.",
+          fields: ["Profesión u oficio declarado", "Atributos base del perfil ciudadano"],
+          alert: "Insumo para contrastar ocupación declarada frente a giros comerciales y patrimonio."
+        },
+
+        // Columna 2B: Sub-servicios SII (4)
+        {
+          id: "sii_perfil", col: 2.5, x: 312, y: 310, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 0.60, stage: 1,
+          title: "Perfil Tributario y Giros", sub: "Inicio act., tramo renta, direcciones", timeLbl: "0.55s",
+          stageBadge: "SII · 1/4", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Extrae tipo de contribuyente, fecha de inicio de actividades, tramo de renta, giros económicos y direcciones registradas.",
+          fields: ["Tramo de renta e inicio de actividades", "Giros económicos y direcciones tributarias"],
+          alert: "Base para detectar inconsistencias entre ingresos declarados y patrimonio real."
+        },
+        {
+          id: "sii_dte", col: 2.5, x: 312, y: 360, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 0.75, stage: 1,
+          title: "Docs. Tributarios (DTE)", sub: "Facturación autorizada", timeLbl: "0.70s",
+          stageBadge: "SII · 2/4", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Verifica los documentos tributarios autorizados y capacidad efectiva de facturación del contribuyente o sus empresas.",
+          fields: ["Documentos tributarios autorizados", "Estado de habilitación para facturar"],
+          alert: "Detecta sociedades instrumentales o de papel sin facturación autorizada."
+        },
+        {
+          id: "sii_prop", col: 2.5, x: 312, y: 410, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 1.15, stage: 1,
+          title: "Bienes Raíces / Propiedades", sub: "Avalúo fiscal y patrimonio", timeLbl: "1.10s",
+          stageBadge: "SII · 3/4", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Recupera los bienes raíces inscritos a nombre del titular con sus respectivos avalúos fiscales y comunas.",
+          fields: ["Roles de propiedades y avalúo fiscal", "Consolidación de patrimonio inmobiliario"],
+          alert: "Descalce patrimonial entre bienes raíces acumulados y tramo de renta tributaria."
+        },
+        {
+          id: "sii_soc", col: 2.5, x: 312, y: 460, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.05, end: 1.30, stage: 1,
+          title: "Socios, Rep. y Sociedades", sub: "Malla societaria SII", timeLbl: "1.30s",
+          stageBadge: "SII · 4/4", modeBadge: "Tiempo Real (WS)", badgeCls: "badge-cyan",
+          desc: "Identifica representantes legales, socios y empresas participadas para expandir automáticamente la malla societaria.",
+          fields: ["Empresas participadas y porcentajes", "Representantes legales y co-socios"],
+          alert: "Revela mallas societarias complejas y domicilios compartidos para Red Oculta."
+        },
+
+        // Columna 2B: Sub-servicios CMF (2)
+        {
+          id: "cmf_deudas", col: 2.5, x: 312, y: 558, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.10, end: 4.30, stage: 1,
+          title: "Deudas y Acreencias", sub: "Posición financiera sistema bancario", timeLbl: "4.30s",
+          stageBadge: "CMF · 1/2", modeBadge: "Paralelo + Caché", badgeCls: "badge-cyan",
+          desc: "Consulta en segundo plano la posición consolidada de deudas y acreencias en instituciones financieras supervisadas.",
+          fields: ["Deuda directa e indirecta", "Acreencias y entidades financieras"],
+          alert: "Alerta sobreendeudamiento o créditos relevantes sin bloquear el flujo principal."
+        },
+        {
+          id: "cmf_pdf", col: 2.5, x: 312, y: 610, w: 204, h: 42, accent: "#38BDF8", countable: true,
+          start: 0.10, end: 4.40, stage: 1,
+          title: "Certificado PDF Oficial", sub: "Bajo demanda · Limpieza 07 & 18h", timeLbl: "4.40s",
+          stageBadge: "CMF · 2/2", modeBadge: "Bajo Demanda", badgeCls: "badge-cyan",
+          desc: "Habilita la descarga bajo demanda del certificado PDF oficial CMF con limpieza programada automática a las 07:00 y 18:00.",
+          fields: ["Certificado PDF oficial CMF", "Gestión automática de temporales (07:00 & 18:00)"],
+          alert: "Respaldo documental oficial íntegro para el expediente del analista."
+        },
+
+        // Columna 3: Etapa 2 - Expansión de Malla (2)
+        {
+          id: "res", col: 3, x: 548, y: 185, w: 156, h: 66, accent: "#D4AF37", countable: true,
+          start: 1.45, end: 1.85, stage: 2,
+          title: "Tu Empresa en un Día", sub: "RES · Sync Lun 06:30", timeLbl: "0.40s",
+          stageBadge: "ETAPA 2 · EXPANSIÓN", modeBadge: "Sync Semanal (Lun 06:30)", badgeCls: "badge-gold",
+          desc: "Detecta constituciones y modificaciones societarias en el Registro de Empresas y Sociedades (RES) e incorpora sociedades nuevas a la malla.",
+          fields: ["Constituciones y modificaciones RES", "Cruce con inicio de actividades en SII"],
+          alert: "Scoring Calibrado: +12 pts (MEDIO) si existe sociedad RES sin aprobación/inicio en SII."
+        },
+        {
+          id: "malla", col: 3, x: 548, y: 292, w: 156, h: 92, accent: "#D4AF37", countable: true,
+          start: 1.45, end: 2.00, stage: 2,
+          title: "Malla 360° Expandida", sub: "Titular + Familia + Socios + Bienes", timeLbl: "0.55s",
+          stageBadge: "ETAPA 2 · UNIVERSO", modeBadge: "Construcción Automática", badgeCls: "badge-gold",
+          desc: "Consolida automáticamente el universo vinculado completo para ejecutar el barrido de riesgo sobre todos sus integrantes.",
+          fields: ["Titular, cónyuge, padres, hijos, hermanos", "Representantes, socios y empresas SII/RES", "Propiedades y propietarios vinculados a vehículos"],
+          alert: "Elimina horas de construcción manual y evita omitir vínculos indirectos."
+        },
+
+        // Columna 4: Etapa 3 - Barrido de Riesgo (5)
+        {
+          id: "onu_ofac", col: 4, x: 734, y: 80, w: 164, h: 60, accent: "#EF4444", countable: true,
+          start: 2.00, end: 2.35, stage: 3,
+          title: "ONU & OFAC SDN", sub: "En memoria · Sync 06:00", timeLbl: "0.35s",
+          stageBadge: "ETAPA 3 · SANCIONES", modeBadge: "Sync Diaria (06:00)", badgeCls: "badge-red",
+          desc: "Cruce instantáneo en memoria de toda la red contra la Lista Consolidada ONU y lista OFAC SDN.",
+          fields: ["Coincidencia por nombre exacto, alias o documento", "Barrido simultáneo sobre toda la malla"],
+          alert: "Scoring Calibrado: ONU +70 pts (CRÍTICO) · OFAC SDN +35 pts (ALTO)."
+        },
+        {
+          id: "pep_func", col: 4, x: 734, y: 162, w: 164, h: 60, accent: "#F97316", countable: true,
+          start: 2.00, end: 2.65, stage: 3,
+          title: "PEP & Func. Públicos", sub: "InfoProbidad + Transp. 2x/día", timeLbl: "0.65s",
+          stageBadge: "ETAPA 3 · EXPOSICIÓN", modeBadge: "Sync 06:45 & 13:30", badgeCls: "badge-gold",
+          desc: "Identifica exposición política (PEP/InfoProbidad) y dotación pública (Transparencia) en el titular y su red.",
+          fields: ["Cargos de alta exposición política", "Dotaciones públicas y conflictos de interés"],
+          alert: "Scoring Calibrado: PEP / InfoProbidad +20 pts (ALTO)."
+        },
+        {
+          id: "superir", col: 4, x: 734, y: 244, w: 164, h: 60, accent: "#F97316", countable: true,
+          start: 2.00, end: 2.55, stage: 3,
+          title: "Boletín SUPERIR", sub: "Liquidaciones · Sync 06:15", timeLbl: "0.55s",
+          stageBadge: "ETAPA 3 · INSOLVENCIA", modeBadge: "Sync Diaria (06:15)", badgeCls: "badge-gold",
+          desc: "Verifica procedimientos concursales de liquidación forzosa o reorganización sobre el titular y sus empresas.",
+          fields: ["Liquidaciones vigentes e históricas", "Insolvencia recurrente en la malla societaria"],
+          alert: "Scoring Calibrado: Boletín Concursal SUPERIR +20 pts (ALTO)."
+        },
+        {
+          id: "mp", col: 4, x: 734, y: 326, w: 164, h: 60, accent: "#EF4444", countable: true,
+          start: 2.00, end: 3.15, stage: 3,
+          title: "Mercado Público", sub: "ChileCompra + Licitaciones", timeLbl: "1.15s",
+          stageBadge: "ETAPA 3 · CONTRATACIÓN", modeBadge: "Tiempo Real + Sync Semanal", badgeCls: "badge-cyan",
+          desc: "Revisa si el titular o sus sociedades son proveedores del Estado, estado de habilidad y licitaciones en la red.",
+          fields: ["Habilidad de proveedores y sanciones", "Cruces entre proveedores y funcionarios/PEP"],
+          alert: "Scoring Calibrado: Inhabilidad Grave Mercado Público +65 pts (CRÍTICO)."
+        },
+        {
+          id: "prensa", col: 4, x: 734, y: 408, w: 164, h: 60, accent: "#F59E0B", countable: true,
+          start: 2.00, end: 3.60, stage: 3,
+          title: "Prensa Adversa (OSINT)", sub: "Google News CL + DF · SQLite", timeLbl: "1.60s",
+          stageBadge: "ETAPA 3 · OSINT", modeBadge: "Tiempo Real + Caché SQLite", badgeCls: "badge-cyan",
+          desc: "Busca menciones en Google News Chile y Diario Financiero aplicando taxonomía LA/FT/CO y filtros estrictos contra homónimos.",
+          fields: ["Delitos precedentes: LA, FT, CO, fraude al fisco", "Filtrado de ruido corporativo y caché SQLite"],
+          alert: "Scoring Calibrado: Prensa Adversa Crítica/Alta +12 a +22 pts."
+        },
+
+        // Columna 5: Etapa 4 - Inteligencia, Scoring & Red Segura (3)
+        {
+          id: "red_oculta", col: 5, x: 930, y: 150, w: 174, h: 68, accent: "#F59E0B", countable: true,
+          start: 3.60, end: 4.10, stage: 4,
+          title: "Red Oculta", sub: "Domicilios · Depura Masivos", timeLbl: "0.50s",
+          stageBadge: "ETAPA 4 · INTELIGENCIA", modeBadge: "Motor Local", badgeCls: "badge-gold",
+          desc: "Detecta domicilios compartidos entre entidades no vinculadas aparentemente, depurando oficinas virtuales y domicilios tributarios masivos.",
+          fields: ["Cruce de direcciones registradas en SII", "Filtro de exclusión de oficinas virtuales/ruido"],
+          alert: "Scoring Calibrado: Cruce en Red Oculta +5 pts (MEDIO)."
+        },
+        {
+          id: "scoring", col: 5, x: 930, y: 256, w: 174, h: 92, accent: "#10B981", countable: true,
+          start: 4.10, end: 4.50, stage: 4,
+          title: "Score 0–100 & SSE", sub: "Topes por dominio · Auditoría", timeLbl: "0.40s",
+          stageBadge: "ETAPA 4 · CONSOLIDACIÓN", modeBadge: "Auditoría SSE en Vivo", badgeCls: "badge-green",
+          desc: "Calcula el Score calibrado 0–100 con topes por dominio (BAJO / MEDIO / ALTO / CRÍTICO) y emite registro de auditoría en vivo.",
+          fields: ["Clasificación priorizada de factores críticos", "Log de usuario, IP, latencia por WS y score", "Exportación y ficha ejecutiva lista"],
+          alert: "Cierre de la consulta 360° en ~4.50s con 100% de trazabilidad institucional."
+        },
+        {
+          id: "red_segura", col: 5, x: 930, y: 492, w: 174, h: 122, accent: "#10B981", countable: true,
+          start: null, end: null, stage: 5,
+          title: "Puente Red Segura", sub: "Unidireccional · 27 Tablas SQL", timeLbl: "Asíncrono",
+          stageBadge: "ETAPA 5 · RED SEGURA", modeBadge: "Unidireccional SQL Server", badgeCls: "badge-green",
+          desc: "Replicación desacoplada post-respuesta: encola el JSON 360° en SQLite WAL con uuid_envio hacia Staging [AlmacenXML] y desarma atómicamente en 27 tablas.",
+          fields: ["Cola SQLite WAL (/api/red-segura/encolar)", "Staging [AlmacenXML].dbo.orion_staging_ingesta", "SP usp_procesar_staging_orion_poc → 27 Tablas"],
+          alert: "Cero pérdida de datos (idempotencia por uuid_envio) y protección estricta de la Frontera UAF."
+        }
+      ];
+
+      const NODE_MAP = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+      const EDGES = [
+        // Root -> Institutions
+        { id: "root-srcei", from: "root", to: "srcei" },
+        { id: "root-sii", from: "root", to: "sii" },
+        { id: "root-cmf", from: "root", to: "cmf" },
+
+        // SRCeI -> 5 subnodes
+        { id: "srcei-rf", from: "srcei", to: "srcei_rf" },
+        { id: "srcei-dp", from: "srcei", to: "srcei_dp" },
+        { id: "srcei-vh", from: "srcei", to: "srcei_vh" },
+        { id: "srcei-pe", from: "srcei", to: "srcei_pe" },
+        { id: "srcei-pb", from: "srcei", to: "srcei_pb" },
+
+        // SII -> 4 subnodes
+        { id: "sii-perfil", from: "sii", to: "sii_perfil" },
+        { id: "sii-dte", from: "sii", to: "sii_dte" },
+        { id: "sii-prop", from: "sii", to: "sii_prop" },
+        { id: "sii-soc", from: "sii", to: "sii_soc" },
+
+        // CMF -> 2 subnodes
+        { id: "cmf-deudas", from: "cmf", to: "cmf_deudas" },
+        { id: "cmf-pdf", from: "cmf", to: "cmf_pdf" },
+
+        // Stage 1 -> Stage 2 (Malla & RES)
+        { id: "rf-malla", from: "srcei_rf", to: "malla" },
+        { id: "vh-malla", from: "srcei_vh", to: "malla" },
+        { id: "pe-malla", from: "srcei_pe", to: "malla" },
+        { id: "prop-malla", from: "sii_prop", to: "malla" },
+        { id: "soc-res", from: "sii_soc", to: "res" },
+        { id: "soc-malla", from: "sii_soc", to: "malla" },
+        { id: "res-malla", from: "res", to: "malla" },
+
+        // Stage 2 -> Stage 3 (Riesgo)
+        { id: "malla-onu", from: "malla", to: "onu_ofac" },
+        { id: "malla-pep", from: "malla", to: "pep_func" },
+        { id: "malla-sup", from: "malla", to: "superir" },
+        { id: "malla-mp", from: "malla", to: "mp" },
+        { id: "malla-prensa", from: "malla", to: "prensa" },
+
+        // Stage 3 + CMF -> Stage 4
+        { id: "onu-score", from: "onu_ofac", to: "scoring" },
+        { id: "pep-score", from: "pep_func", to: "scoring" },
+        { id: "sup-score", from: "superir", to: "scoring" },
+        { id: "mp-score", from: "mp", to: "scoring" },
+        { id: "prensa-score", from: "prensa", to: "scoring" },
+        { id: "malla-ro", from: "malla", to: "red_oculta" },
+        { id: "ro-score", from: "red_oculta", to: "scoring" },
+        { id: "cmf-score", from: "cmf_deudas", to: "scoring" },
+
+        // Stage 4 -> Stage 5 (Red Segura vertical)
+        { id: "score-rs", from: "scoring", to: "red_segura", isRS: true }
+      ];
+
+      const GANTT_ITEMS = [
+        { id: "g_srcei", label: "1. SRCeI (5 WS)", range: "0.00–1.45s", start: 0.00, end: 1.45, color: "#38BDF8" },
+        { id: "g_sii", label: "2. SII Consolidado", range: "0.00–1.30s", start: 0.00, end: 1.30, color: "#38BDF8" },
+        { id: "g_cmf", label: "3. CMF 2do Plano", range: "0.00–4.40s", start: 0.00, end: 4.40, color: "#0EA5E9" },
+        { id: "g_malla", label: "4. Malla + RES", range: "1.45–2.00s", start: 1.45, end: 2.00, color: "#D4AF37" },
+        { id: "g_riesgo", label: "5. Barrido Riesgo", range: "2.00–3.60s", start: 2.00, end: 3.60, color: "#F97316" },
+        { id: "g_local", label: "6. Motor Local/SSE", range: "3.60–4.50s", start: 3.60, end: 4.50, color: "#10B981" },
+        { id: "g_rs", label: "7. Red Segura (27T)", range: "Post-respuesta", start: 4.50, end: 5.50, color: "#10B981", isRS: true }
+      ];
+
+      const STAGE_TARGETS = [0, 1.45, 2.00, 3.60, 4.50]; // Etapa 1..4 end times
+
+      const st = {
+        running: false,
+        paused: false,
+        simTime: 0,
+        rsTime: 0,
+        rsRunning: false,
+        rsDone: false,
+        speed: 0.5,
+        stepTargetTime: null,
+        stepStage: 0,
+        rafId: null,
+        lastTs: null,
+        selectedId: "root",
+        nodeStatus: {},
+        loggedEvents: new Set(),
+        pulses: []
+      };
+
+      // DOM refs
+      const edgesLayer = document.getElementById("otEdgesLayer");
+      const pulsesLayer = document.getElementById("otPulsesLayer");
+      const nodesLayer = document.getElementById("otNodesLayer");
+      const btnPlay = document.getElementById("otBtnPlay");
+      const btnStep = document.getElementById("otBtnStep");
+      const btnRS = document.getElementById("otBtnRS");
+      const clockEl = document.getElementById("otClock");
+      const nodesCountEl = document.getElementById("otNodesCount");
+      const stageLabelEl = document.getElementById("otStageLabel");
+      const logBox = document.getElementById("otLogBox");
+      const ganttWrap = document.getElementById("otGanttRows");
+
+      // Iconos SVG vectoriales unificados (cero emojis)
+      const ICON_PLAY = `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="3,2 14,8 3,14"/></svg>`;
+      const ICON_PAUSE = `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="0.8"/><rect x="9.5" y="2" width="3.5" height="12" rx="0.8"/></svg>`;
+      const ICON_STEP = `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="2,2 10.5,8 2,14"/><rect x="11.5" y="2" width="2.5" height="12" rx="0.6"/></svg>`;
+      const ICON_SHIELD = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+      const ICON_CHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+      const edgeDom = {};
+      const nodeDom = {};
+      const ganttDom = {};
+
+      function createSvg(tag, attrs = {}) {
+        const el = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      }
+
+      function bezier(x1, y1, x2, y2) {
+        const dx = Math.abs(x2 - x1) * 0.5;
+        return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      }
+
+      function buildGraph() {
+        edgesLayer.innerHTML = "";
+        nodesLayer.innerHTML = "";
+
+        EDGES.forEach(e => {
+          const a = NODE_MAP[e.from];
+          const b = NODE_MAP[e.to];
+          let d;
+          if (e.isRS) {
+            const cx = a.x + a.w / 2;
+            d = `M ${cx} ${a.y + a.h} L ${cx} ${b.y - 6}`;
+          } else {
+            d = bezier(a.x + a.w, a.y + a.h / 2, b.x, b.y + b.h / 2);
+          }
+          const path = createSvg("path", {
+            d,
+            class: e.isRS ? "ot-edge-rs" : "ot-edge"
+          });
+          if (e.isRS) path.setAttribute("marker-end", "url(#otArrowEmerald)");
+          edgesLayer.appendChild(path);
+          edgeDom[e.id] = path;
+        });
+
+        NODES.forEach(n => {
+          const g = createSvg("g", { class: "ot-node", "data-id": n.id });
+          const rect = createSvg("rect", { x: n.x, y: n.y, width: n.w, height: n.h, class: "ot-node-rect" });
+          const bar = createSvg("rect", { x: n.x, y: n.y + 6, width: 3, height: n.h - 12, rx: 1.5, fill: n.accent });
+          const dot = createSvg("circle", { cx: n.x + 13, cy: n.y + 15, r: 3.4, fill: "#64748B" });
+          const title = createSvg("text", { x: n.x + 22, y: n.y + 18, class: "ot-node-title" });
+          title.textContent = n.title;
+          const sub = createSvg("text", { x: n.x + 11, y: n.y + (n.h > 50 ? 33 : 32), class: "ot-node-sub" });
+          sub.textContent = n.sub;
+          const timeTxt = createSvg("text", { x: n.x + n.w - 8, y: n.y + 18, class: "ot-node-time" });
+          timeTxt.textContent = n.timeLbl;
+
+          const progBg = createSvg("rect", { x: n.x + 7, y: n.y + n.h - 5, width: n.w - 14, height: 2.5, rx: 1.2, fill: "rgba(255,255,255,0.08)" });
+          const progFill = createSvg("rect", { x: n.x + 7, y: n.y + n.h - 5, width: 0, height: 2.5, rx: 1.2, fill: n.accent });
+
+          g.appendChild(rect);
+          g.appendChild(bar);
+          g.appendChild(dot);
+          g.appendChild(title);
+          g.appendChild(sub);
+          g.appendChild(timeTxt);
+          g.appendChild(progBg);
+          g.appendChild(progFill);
+
+          // Extra subtle badge for Red Segura
+          if (n.id === "red_segura") {
+            const t2 = createSvg("text", { x: n.x + 11, y: n.y + 52, class: "ot-node-sub", fill: "#6EE7B7" });
+            t2.textContent = "• SQLite WAL (uuid_envio)";
+            const t3 = createSvg("text", { x: n.x + 11, y: n.y + 67, class: "ot-node-sub", fill: "#6EE7B7" });
+            t3.textContent = "• Staging [AlmacenXML]";
+            const t4 = createSvg("text", { x: n.x + 11, y: n.y + 82, class: "ot-node-sub", fill: "#D4AF37" });
+            t4.textContent = "• SP → 27 Tablas SQL Server";
+            g.appendChild(t2);
+            g.appendChild(t3);
+            g.appendChild(t4);
+          }
+
+          g.addEventListener("click", () => selectNode(n.id));
+          nodesLayer.appendChild(g);
+          nodeDom[n.id] = { g, dot, progFill, maxW: n.w - 14 };
+        });
+      }
+
+      function buildGantt() {
+        ganttWrap.innerHTML = "";
+        GANTT_ITEMS.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "ot-gantt-item";
+          div.innerHTML = `
+            <div class="ot-gantt-lbl">${item.label}</div>
+            <div class="ot-gantt-sub"><span>${item.range}</span><span id="${item.id}-pct">0%</span></div>
+            <div class="ot-gantt-track"><div class="ot-gantt-bar" id="${item.id}-bar" style="background:${item.color}"></div></div>
+          `;
+          ganttWrap.appendChild(div);
+          ganttDom[item.id] = {
+            pct: div.querySelector(`#${item.id}-pct`),
+            bar: div.querySelector(`#${item.id}-bar`)
+          };
+        });
+      }
+
+      function addLog(tsStr, msg) {
+        const key = `${tsStr}|${msg}`;
+        if (st.loggedEvents.has(key)) return;
+        st.loggedEvents.add(key);
+        const line = document.createElement("div");
+        line.className = "ot-log-line";
+        line.innerHTML = `<span class="ot-log-ts">[${tsStr}]</span> ${msg}`;
+        logBox.appendChild(line);
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      function spawnPulse(edgeId, color) {
+        const path = edgeDom[edgeId];
+        if (!path) return;
+        const circle = createSvg("circle", { r: 4, fill: color, filter: "url(#otGlow)" });
+        pulsesLayer.appendChild(circle);
+        st.pulses.push({ path, len: path.getTotalLength(), circle, elapsed: 0, dur: 0.35 });
+      }
+
+      function selectNode(id) {
+        if (st.selectedId && nodeDom[st.selectedId]) {
+          nodeDom[st.selectedId].g.classList.remove("ot-selected");
+        }
+        st.selectedId = id;
+        if (nodeDom[id]) nodeDom[id].g.classList.add("ot-selected");
+
+        const n = NODE_MAP[id];
+        if (!n) return;
+        document.getElementById("otInspBadges").innerHTML = `
+          <span class="badge-tag ${n.badgeCls}">${n.stageBadge}</span>
+          <span class="badge-tag badge-gold">${n.modeBadge}</span>
+        `;
+        document.getElementById("otInspTitle").textContent = n.title;
+        document.getElementById("otInspTime").textContent = n.timeLbl;
+        document.getElementById("otInspDesc").textContent = n.desc;
+        document.getElementById("otInspFields").innerHTML = n.fields.map(f => `<li>${f}</li>`).join("");
+        document.getElementById("otInspAlert").textContent = n.alert;
+      }
+
+      function reset() {
+        if (st.rafId) cancelAnimationFrame(st.rafId);
+        st.rafId = null;
+        st.running = false;
+        st.paused = false;
+        st.simTime = 0;
+        st.rsTime = 0;
+        st.rsRunning = false;
+        st.rsDone = false;
+        st.stepTargetTime = null;
+        st.stepStage = 0;
+        st.lastTs = null;
+        st.loggedEvents.clear();
+        st.pulses.forEach(p => p.circle.remove());
+        st.pulses = [];
+
+        NODES.forEach(n => {
+          st.nodeStatus[n.id] = "idle";
+          const d = nodeDom[n.id];
+          d.g.classList.remove("ot-running", "ot-done");
+          d.dot.setAttribute("fill", "#64748B");
+          d.progFill.setAttribute("width", 0);
+        });
+
+        EDGES.forEach(e => {
+          edgeDom[e.id].setAttribute("class", e.isRS ? "ot-edge-rs" : "ot-edge");
+        });
+
+        GANTT_ITEMS.forEach(g => {
+          ganttDom[g.id].bar.style.width = "0%";
+          ganttDom[g.id].pct.textContent = "0%";
+        });
+
+        clockEl.textContent = "0.00s / 4.50s";
+        nodesCountEl.textContent = "0 / 21";
+        stageLabelEl.textContent = "Listo para ejecutar";
+        btnPlay.innerHTML = `${ICON_PLAY}<span>Iniciar Animación</span>`;
+        btnStep.innerHTML = `${ICON_STEP}<span>Paso a Paso</span>`;
+        btnStep.disabled = false;
+        btnRS.disabled = true;
+        btnRS.classList.remove("ot-ready");
+        btnRS.innerHTML = `${ICON_SHIELD}<span>Simular Envío a Red Segura</span>`;
+
+        logBox.innerHTML = `<div class="ot-log-line"><span class="ot-log-ts">[0.00s]</span> Motor ORIÓN 360° listo. Esperando inicio de simulación...</div>`;
+        selectNode("root");
+      }
+
+      function togglePlay() {
+        if (st.simTime >= 4.50 || st.rsDone) {
+          reset();
+        }
+        st.stepTargetTime = null;
+        if (!st.running) {
+          st.running = true;
+          st.paused = false;
+          st.lastTs = null;
+          btnPlay.innerHTML = `${ICON_PAUSE}<span>Pausar</span>`;
+          addLog("0.00s", "Disparo paralelo: SRCeI (5 WS) + SII (4 WS) + CMF 2do Plano...");
+          if (!st.rafId) st.rafId = requestAnimationFrame(tick);
+        } else {
+          st.paused = !st.paused;
+          btnPlay.innerHTML = st.paused ? `${ICON_PLAY}<span>Reanudar</span>` : `${ICON_PAUSE}<span>Pausar</span>`;
+          if (!st.paused) {
+            st.lastTs = null;
+            if (!st.rafId) st.rafId = requestAnimationFrame(tick);
+          }
+        }
+      }
+
+      function stepForward() {
+        if (st.rsDone) {
+          reset();
+        }
+        if (st.stepStage >= 4) {
+          triggerRS();
+          return;
+        }
+        st.stepStage++;
+        st.stepTargetTime = STAGE_TARGETS[st.stepStage];
+        st.running = true;
+        st.paused = false;
+        st.lastTs = null;
+        btnPlay.innerHTML = `${ICON_PAUSE}<span>Pausar</span>`;
+        const names = ["", "Etapa 1: Capa Base", "Etapa 2: Malla", "Etapa 3: Riesgo", "Etapa 4: Scoring"];
+        const nextLbl = st.stepStage < 4 ? `Siguiente (${names[st.stepStage + 1]})` : "Etapa 5: Red Segura";
+        btnStep.innerHTML = `${ICON_STEP}<span>${nextLbl}</span>`;
+        if (st.stepStage === 1) addLog("0.00s", "Paso 1/5: Disparo paralelo SRCeI + SII + CMF...");
+        if (!st.rafId) st.rafId = requestAnimationFrame(tick);
+      }
+
+      function triggerRS() {
+        if (st.rsRunning || st.rsDone) return;
+        st.rsRunning = true;
+        st.rsTime = 0;
+        st.lastTs = null;
+        btnRS.disabled = true;
+        btnRS.classList.remove("ot-ready");
+        btnRS.innerHTML = `${ICON_SHIELD}<span>Replicando a Red Segura...</span>`;
+        edgeDom["score-rs"].classList.add("ot-edge-active");
+        nodeDom["red_segura"].g.classList.add("ot-running");
+        nodeDom["red_segura"].dot.setAttribute("fill", "#10B981");
+        spawnPulse("score-rs", "#10B981");
+        selectNode("red_segura");
+        addLog("4.52s", "Puente Red Segura: Encolado SQLite WAL (uuid_envio) → Staging [AlmacenXML]...");
+        if (!st.rafId) st.rafId = requestAnimationFrame(tick);
+      }
+
+      function tick(ts) {
+        if (st.paused) {
+          st.rafId = null;
+          return;
+        }
+        if (st.lastTs === null) st.lastTs = ts;
+        const realDt = Math.min(0.06, (ts - st.lastTs) / 1000);
+        st.lastTs = ts;
+        const dt = realDt * st.speed;
+
+        // 1. Avance principal 0.00s -> 4.50s
+        if (st.running && st.simTime < 4.50) {
+          st.simTime += dt;
+          if (st.stepTargetTime !== null && st.simTime >= st.stepTargetTime) {
+            st.simTime = st.stepTargetTime;
+            st.running = false;
+            btnPlay.innerHTML = `${ICON_PLAY}<span>Continuar</span>`;
+          }
+          if (st.simTime >= 4.50) {
+            st.simTime = 4.50;
+            st.running = false;
+            btnPlay.innerHTML = `${ICON_PLAY}<span>Iniciar Animación</span>`;
+            btnRS.disabled = false;
+            btnRS.classList.add("ot-ready");
+            stageLabelEl.textContent = "Consulta 360° Completada (4.50s) · Listo para Red Segura";
+            addLog("4.50s", "Consulta 360° COMPLETA: Score 0–100 emitido y registrado en Auditoría SSE.");
+          }
+
+          updateVisuals();
+        }
+
+        // 2. Avance Red Segura
+        if (st.rsRunning && !st.rsDone) {
+          st.rsTime += realDt;
+          const pct = Math.min(1, st.rsTime / 1.4);
+          nodeDom["red_segura"].progFill.setAttribute("width", (nodeDom["red_segura"].maxW * pct).toFixed(1));
+          ganttDom["g_rs"].bar.style.width = `${(pct * 100).toFixed(0)}%`;
+          ganttDom["g_rs"].pct.textContent = `${(pct * 100).toFixed(0)}%`;
+          if (pct >= 1) {
+            st.rsRunning = false;
+            st.rsDone = true;
+            st.nodeStatus["red_segura"] = "done";
+            nodeDom["red_segura"].g.classList.remove("ot-running");
+            nodeDom["red_segura"].g.classList.add("ot-done");
+            btnRS.innerHTML = `${ICON_CHECK}<span>Replicado en 27 Tablas SQL Server</span>`;
+            btnStep.disabled = false;
+            btnStep.innerHTML = `${ICON_STEP}<span>Paso a Paso</span>`;
+            addLog("5.10s", "SP usp_procesar_staging_orion_poc OK → 27 tablas relacionales (COMMIT por fila).");
+            updateCount();
+          }
+        }
+
+        // 3. Partículas de luz
+        for (let i = st.pulses.length - 1; i >= 0; i--) {
+          const p = st.pulses[i];
+          p.elapsed += realDt;
+          const t = Math.min(1, p.elapsed / p.dur);
+          const pt = p.path.getPointAtLength(t * p.len);
+          p.circle.setAttribute("cx", pt.x);
+          p.circle.setAttribute("cy", pt.y);
+          if (t >= 1) {
+            p.circle.remove();
+            st.pulses.splice(i, 1);
+          }
+        }
+
+        if (st.running || st.rsRunning || st.pulses.length > 0) {
+          st.rafId = requestAnimationFrame(tick);
+        } else {
+          st.rafId = null;
+        }
+      }
+
+      function updateCount() {
+        let done = 0;
+        NODES.forEach(n => {
+          if (n.countable && st.nodeStatus[n.id] === "done") done++;
+        });
+        nodesCountEl.textContent = `${done} / 21`;
+      }
+
+      function updateVisuals() {
+        const t = st.simTime;
+        clockEl.textContent = `${t.toFixed(2)}s / 4.50s`;
+
+        if (t < 1.45) stageLabelEl.textContent = "Etapa 1 · Capa Base en Paralelo (SRCeI + SII + CMF)";
+        else if (t < 2.00) stageLabelEl.textContent = "Etapa 2 · Expansión Automática de Malla + RES";
+        else if (t < 3.60) stageLabelEl.textContent = "Etapa 3 · Barrido de Riesgo sobre Toda la Red";
+        else if (t < 4.50) stageLabelEl.textContent = "Etapa 4 · Red Oculta, Score 0–100 y Auditoría SSE";
+
+        NODES.forEach(n => {
+          if (n.id === "red_segura") return;
+          const d = nodeDom[n.id];
+          const prev = st.nodeStatus[n.id];
+
+          if (t >= n.start && t < n.end) {
+            if (prev === "idle") {
+              st.nodeStatus[n.id] = "running";
+              d.g.classList.add("ot-running");
+              d.dot.setAttribute("fill", n.accent);
+              // Disparar pulsos en aristas entrantes
+              EDGES.filter(e => e.to === n.id).forEach(e => {
+                edgeDom[e.id].classList.add("ot-edge-active");
+                spawnPulse(e.id, n.accent);
+              });
+            }
+            const pct = Math.min(1, (t - n.start) / Math.max(0.01, n.end - n.start));
+            d.progFill.setAttribute("width", (d.maxW * pct).toFixed(1));
+          } else if (t >= n.end && prev !== "done") {
+            st.nodeStatus[n.id] = "done";
+            d.g.classList.remove("ot-running");
+            d.g.classList.add("ot-done");
+            d.dot.setAttribute("fill", "#10B981");
+            d.progFill.setAttribute("width", d.maxW);
+            EDGES.filter(e => e.to === n.id).forEach(e => {
+              edgeDom[e.id].setAttribute("class", "ot-edge ot-edge-done");
+            });
+
+            // Eventos clave de telemetría
+            if (n.id === "sii") addLog("1.30s", "SII Consolidado OK (Perfil, DTE, Propiedades, Sociedades).");
+            if (n.id === "srcei") addLog("1.45s", "SRCeI ok=5/5 (RF, DP, VH, PE, PB) · Iniciando Expansión de Malla...");
+            if (n.id === "malla") addLog("2.00s", "Malla 360° + RES expandida · Disparando Barrido de Riesgo...");
+            if (n.id === "prensa") addLog("3.60s", "Barrido de Riesgo OK (ONU, OFAC, PEP, SUPERIR, MP, Prensa).");
+            if (n.id === "cmf") addLog("4.40s", "CMF 2do Plano OK (Deudas/Acreencias + PDF oficial listo).");
+          }
+        });
+
+        // Actualizar Gantt
+        GANTT_ITEMS.forEach(g => {
+          if (g.isRS) return;
+          const pct = t <= g.start ? 0 : Math.min(1, (t - g.start) / (g.end - g.start));
+          ganttDom[g.id].bar.style.width = `${(pct * 100).toFixed(0)}%`;
+          ganttDom[g.id].pct.textContent = `${(pct * 100).toFixed(0)}%`;
+        });
+
+        updateCount();
+      }
+
+      function init() {
+        buildGraph();
+        buildGantt();
+        btnPlay.addEventListener("click", togglePlay);
+        btnStep.addEventListener("click", stepForward);
+        btnRS.addEventListener("click", triggerRS);
+        reset();
+      }
+
+      return { init };
+    })();
+
+    /* ==========================================================================
+       INICIALIZACIÓN
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initConstellation();
+      animateCounters();
+      renderSources();
+      renderRiskToggles();
+      selectRole('ANALISTA', document.querySelector('.role-tab'));
+      OrionTree.init();
+      updateSlideUI();
+    });
+  </script>
+</body>
+</html>
